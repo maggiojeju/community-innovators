@@ -1,0 +1,147 @@
+import { auth, anon, getDoc, setDoc, deleteDoc, onSnapshot, serverTimestamp, signOut, stateRef, sessRef, rosterRef, teamCol, teamRef, accRef, studentRef, memberRef, errMsg } from "./fb.js";
+import { loadDeck } from "./deck.js";
+import { SlideView } from "./slide-view.js";
+import { renderActivity, presUrl } from "./acts.js";
+import { el, $, toast, maskName, nameKey, copyText } from "./ui.js";
+
+const S = { no: null, name: "", week: 1, nTeams: 0, sess: { current: 0, step: 0 }, view: 0, follow: true, deck: null, roster: [], teamMap: {}, acc: null, actKey: "", cleanup: () => {}, unsess: () => {} };
+const LS = "ci-name";
+
+async function main() {
+  const [deck, user] = await Promise.all([loadDeck(), anon()]);
+  S.deck = deck;
+  let m = null;
+  try { const s = await getDoc(memberRef(user.uid)); if (s.exists()) m = s.data(); } catch {}
+  $("#gate-msg").textContent = "";
+  let saved = ""; try { saved = localStorage.getItem(LS) || ""; } catch {}
+  if (m && saved) {
+    $("#again").hidden = false; $("#again-name").textContent = saved;
+    $("#again-yes").onclick = () => start(m.no, saved);
+    $("#again-no").onclick = () => leave();
+  } else askName(user);
+}
+
+function askName(user) {
+  $("#again").hidden = true;
+  const f = $("#name-form"), msg = $("#gate-msg");
+  f.hidden = false; $("#sname").focus();
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    const raw = $("#sname").value.trim();
+    if (raw.replace(/\s/g, "").length < 2) { msg.textContent = "이름을 성까지 모두 적어 주세요."; return; }
+    const masked = maskName(raw);
+    msg.textContent = "찾는 중…";
+    try {
+      const s = await getDoc(studentRef(await nameKey(masked)));
+      if (!s.exists()) { msg.textContent = "명단에서 이름을 찾지 못했어요. 띄어쓰기 없이 다시 적거나 선생님께 알려 주세요."; return; }
+      const no = String(s.data().no);
+      await setDoc(memberRef(user.uid), { no, at: serverTimestamp() });
+      try { localStorage.setItem(LS, masked); } catch {}
+      start(no, masked);
+    } catch (err) { console.error(err); msg.textContent = "입장하지 못했어요. 잠시 뒤 다시 눌러 주세요."; }
+  };
+}
+
+async function leave() {
+  try { await deleteDoc(memberRef(auth.currentUser.uid)); } catch {}
+  try { localStorage.removeItem(LS); } catch {}
+  await signOut(auth).catch(() => {});
+  location.reload();
+}
+
+function start(no, name) {
+  S.no = no; S.name = name;
+  $("#gate").hidden = true; $("#app").hidden = false;
+  $("#me").textContent = `🕵️ ${name}`;
+  $("#me").onclick = openDrawer;
+  $("#out").onclick = () => { if (confirm("나갈까요? 다음 친구가 자기 이름으로 들어올 수 있어요.")) leave(); };
+  $("#myteam").onchange = async (e) => {
+    const t = Number(e.target.value); if (!t) return;
+    try { await setDoc(teamRef(no), { t, at: serverTimestamp() }); toast(`${t}모둠으로 정했어요`); } catch (er) { toast(errMsg(er)); }
+  };
+  S.sv = new SlideView($("#slide"));
+  onSnapshot(stateRef(), (s) => {
+    const st = s.exists() ? s.data() : {};
+    const w = Number(st.week) || 1, n = Number(st.teams) || 0;
+    const nChanged = n !== S.nTeams; S.nTeams = n;
+    if (w !== S.week || !S.sessOn) { S.week = w; subSession(); }
+    if (nChanged) { drawTeamSel(); S.actKey = ""; render(); }
+  }, () => toast("연결이 끊겼어요. 새로고침해 주세요"));
+  onSnapshot(rosterRef(), (s) => { S.roster = s.exists() ? s.data().list || [] : []; }, () => {});
+  onSnapshot(teamCol(), (qs) => {
+    const m = {}; qs.forEach((d) => (m[d.id] = Number(d.data().t)));
+    const changed = m[no] !== S.teamMap[no]; S.teamMap = m;
+    if (changed) { drawTeamSel(); S.actKey = ""; render(); }
+  }, () => {});
+  onSnapshot(accRef(no), (s) => { S.acc = s.exists() ? s.data() : {}; S.actKey = ""; render(); }, () => { S.acc = {}; });
+  $("#prev").onclick = () => go(S.view - 1);
+  $("#next").onclick = () => go(S.view + 1);
+  $("#now").onclick = () => go(S.sess.current || 0);
+  document.addEventListener("keydown", (e) => {
+    if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+    if (e.key === "ArrowLeft") go(S.view - 1);
+    if (e.key === "ArrowRight") go(S.view + 1);
+  });
+}
+
+function subSession() {
+  S.unsess(); S.sessOn = true; S.follow = true;
+  S.unsess = onSnapshot(sessRef(S.week), (s) => {
+    S.sess = s.exists() ? s.data() : { current: 0, step: 0 };
+    const cur = Math.min(S.sess.current || 0, slides().length - 1);
+    if (S.follow || S.view > cur) S.view = cur;
+    render();
+  }, (e) => { console.error(e); toast("연결이 끊겼어요. 새로고침해 주세요"); });
+}
+
+const slides = () => S.deck.weeks[S.week] || [];
+const myTeam = () => { const t = S.teamMap[S.no]; return t >= 1 && t <= S.nTeams ? t : null; };
+
+function drawTeamSel() {
+  const sel = $("#myteam"), t = myTeam();
+  sel.replaceChildren(el("option", { value: "" }, S.nTeams ? "모둠 고르기" : "모둠 미정"), ...Array.from({ length: S.nTeams }, (_, i) => el("option", { value: i + 1, selected: t === i + 1 }, `${i + 1}모둠`)));
+  sel.disabled = !S.nTeams;
+  const pb = $("#presbtn"); pb.hidden = !t; if (t) pb.href = presUrl(t);
+}
+
+function go(i) {
+  const cur = S.sess.current || 0;
+  if (i < 0 || i > cur) { if (i > cur) toast("선생님보다 앞서 갈 수 없어요"); return; }
+  S.view = i; S.follow = i === cur;
+  render();
+}
+
+function render() {
+  if (!S.deck || !S.sv) return;
+  const list = slides(); if (!list.length) return;
+  const cur = Math.min(S.sess.current || 0, list.length - 1), slide = list[S.view] || list[0];
+  S.sv.show(S.deck.css, slide, S.view === cur ? (S.sess.step || 0) : null);
+  $("#wk").textContent = `${S.week}주차`;
+  $("#prev").disabled = S.view <= 0;
+  $("#next").disabled = S.view >= cur;
+  $("#now").hidden = S.view === cur;
+  $("#pos").textContent = `${S.view + 1} / ${cur + 1}`;
+  $("#behind").hidden = S.view === cur;
+  const id = slide.id, sess = S.sess;
+  const open = !(sess.closed || {})[id], rev = !!(sess.reveal || {})[id];
+  const key = `${S.week}|${id}|${open}|${rev}|${myTeam()}|${S.nTeams}`;
+  if (key === S.actKey) return;
+  S.actKey = key;
+  S.cleanup();
+  S.cleanup = renderActivity($("#act"), { w: S.week, id, no: S.no, name: S.name, open: () => open, revealed: () => rev, team: myTeam, nTeams: () => S.nTeams, roster: () => S.roster, teamMap: () => S.teamMap, acc: () => S.acc });
+}
+
+function openDrawer() {
+  const d = $("#drawer"), a = S.acc || {};
+  const row = (label, v, what) => el("div", { class: "codebox" }, el("span", { class: "muted" }, label), el("b", { class: "code small" }, v || "—"), v ? el("button", { class: "btn", onclick: () => copyText(v, `${what}을(를) 복사했어요`) }, "복사") : null);
+  d.replaceChildren(el("div", { class: "drawer-card" },
+    el("h2", {}, `🕵️ ${S.name}`),
+    el("p", { class: "flabel" }, "학생코드 (설문용)"), row("코드", a.code, "학생코드"),
+    el("p", { class: "flabel" }, "키즐링 계정"), row("아이디", a.kz_id, "아이디"), row("비밀번호", a.kz_pw, "비밀번호"),
+    a.mc_id ? [el("p", { class: "flabel" }, "마인크래프트 계정"), row("아이디", a.mc_id, "아이디"), row("비밀번호", a.mc_pw, "비밀번호")] : null,
+    el("button", { class: "btn primary", onclick: () => (d.hidden = true) }, "닫기")));
+  d.hidden = false;
+  d.onclick = (e) => { if (e.target === d) d.hidden = true; };
+}
+
+main().catch((e) => { console.error(e); $("#gate").hidden = false; $("#gate-msg").textContent = "불러오지 못했어요. 새로고침해 주세요."; });

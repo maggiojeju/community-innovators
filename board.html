@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>발명탐정단 보드</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body class="board">
+<div class="board-wrap">
+  <div class="board-top">
+    <b>우리마을 발명탐정단</b><span id="bpos" class="muted"></span>
+    <div class="tabs">
+      <button class="btn" data-mode="auto">자동</button>
+      <button class="btn" data-mode="slide">슬라이드만</button>
+      <button class="btn" data-mode="res">결과 크게</button>
+      <button class="btn" data-mode="part">제출 현황</button>
+      <button class="btn" data-mode="teams">모둠</button>
+      <button class="btn" data-mode="pres">발표문</button>
+      <button class="btn" id="fs">전체 화면</button>
+    </div>
+  </div>
+  <div id="bmain" class="board-main">
+    <div id="bslide"></div>
+    <div id="bres" class="res" hidden></div>
+  </div>
+  <div id="bfull" class="full" hidden></div>
+</div>
+<script type="module" src="js/board.js"></script>
+</body>
+</html>

@@ -1,0 +1,236 @@
+import { db, auth, googleLogin, onAuthStateChanged, signOut, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, onSnapshot, collection, writeBatch, serverTimestamp,
+  stateRef, sessRef, rosterRef, teamCol, teamRef, accRef, studentRef, presCol, respCol, respRef } from "./fb.js";
+import { loadDeck, actOf, responds, ACTS } from "./deck.js";
+import { SlideView } from "./slide-view.js";
+import { drawResults, drawParticipation, drawTeams, nameOf } from "./results.js";
+import { el, $, toast, maskName, nameKey, teamColor, copyText } from "./ui.js";
+
+const S = { week: 1, nTeams: 0, sess: { current: 0, step: 0 }, roster: [], teamMap: {}, pres: {}, docs: [], tab: "resp", key: null, unsub: () => {}, unsess: () => {} };
+const slides = () => S.deck.weeks[S.week] || [];
+const cur = () => Math.min(S.sess.current || 0, slides().length - 1);
+const curSlide = () => slides()[cur()];
+
+onAuthStateChanged(auth, async (u) => {
+  if (!u || u.isAnonymous) { showLogin(); return; }
+  try {
+    const a = await getDoc(doc(db, "admins", u.email));
+    if (!a.exists()) throw new Error("not admin");
+  } catch { showLogin(`${u.email} 계정은 강사로 등록되어 있지 않아요. Firestore의 admins 컬렉션에 이 이메일로 문서를 만들어 주세요.`); return; }
+  $("#who").textContent = u.email;
+  start().catch((e) => { console.error(e); toast("불러오지 못했어요"); });
+});
+
+function showLogin(msg = "") {
+  $("#adm").hidden = true; $("#login").hidden = false; $("#login-msg").textContent = msg;
+  $("#login-btn").onclick = () => googleLogin().catch((e) => ($("#login-msg").textContent = "로그인하지 못했어요: " + (e.code || e.message)));
+}
+
+async function start() {
+  $("#login").hidden = true; $("#adm").hidden = false;
+  $("#logout").onclick = () => signOut(auth);
+  S.deck = await loadDeck();
+  S.sv = new SlideView($("#preview"));
+  const st = await getDoc(stateRef());
+  if (!st.exists()) await setDoc(stateRef(), { week: 1, teams: 4 });
+  onSnapshot(stateRef(), (s) => {
+    const d = s.exists() ? s.data() : {};
+    S.nTeams = Number(d.teams) || 0; S.bv = d.boardView || {};
+    const w = Number(d.week) || 1;
+    if (w !== S.week || !S.on) { S.week = w; S.on = true; subSess(); }
+    drawAll();
+  });
+  onSnapshot(rosterRef(), (s) => { S.roster = s.exists() ? s.data().list || [] : []; drawRight(); });
+  onSnapshot(teamCol(), (qs) => { const m = {}; qs.forEach((d) => (m[d.id] = Number(d.data().t))); S.teamMap = m; drawRight(); });
+  onSnapshot(presCol(), (qs) => { const m = {}; qs.forEach((d) => (m[d.id] = d.data())); S.pres = m; if (S.tab === "pres") drawRight(); });
+  document.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => { S.tab = b.dataset.tab; drawRight(); }));
+  document.addEventListener("keydown", (e) => {
+    if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+    if (e.key === "ArrowRight" || e.key === "PageDown") next();
+    if (e.key === "ArrowLeft" || e.key === "PageUp") prev();
+  });
+}
+
+async function subSess() {
+  S.unsess();
+  const ref = sessRef(S.week);
+  const s = await getDoc(ref);
+  if (!s.exists()) await setDoc(ref, { current: 0, step: 0, closed: {}, reveal: {} });
+  S.unsess = onSnapshot(ref, (x) => { S.sess = x.exists() ? x.data() : { current: 0, step: 0 }; drawAll(); });
+}
+
+const setSess = (d) => setDoc(sessRef(S.week), d, { merge: true }).catch((e) => toast("저장 실패: " + e.code));
+function goto(i, step = 0) { if (i >= 0 && i < slides().length) setSess({ current: i, step }); }
+function next() { const s = curSlide(), st = S.sess.step || 0; if (s && st < s.steps) setSess({ step: st + 1 }); else goto(cur() + 1, 0); }
+function prev() { const st = S.sess.step || 0; if (st > 0) setSess({ step: st - 1 }); else if (cur() > 0) goto(cur() - 1, slides()[cur() - 1].steps); }
+
+function drawAll() {
+  if (!S.deck) return;
+  const list = slides(), c = cur(), slide = curSlide();
+  // 주차
+  $("#weeks").replaceChildren(...[1, 2, 3, 4].map((w) => el("button", { class: "btn small" + (w === S.week ? " on" : ""), onclick: () => {
+    if (w !== S.week && confirm(`${w}주차로 바꿀까요? 학생 화면과 보드도 ${w}주차로 바뀝니다.`)) setDoc(stateRef(), { week: w }, { merge: true });
+  } }, `${w}주차`)));
+  // 슬라이드 목록
+  $("#slist").replaceChildren(...list.map((s, i) => {
+    const a = actOf(S.week, s.id);
+    return el("li", { class: i === c ? "on" : "", onclick: () => goto(i) }, el("span", { class: "n" }, String(i + 1)), el("span", { class: "t" }, s.title),
+      a ? el("span", { class: "badge" + ((S.sess.closed || {})[s.id] ? " off" : "") }, a.type === "quiz" ? "퀴즈" : a.type === "form" ? "제출" : a.type === "survey" ? "설문" : "웹앱") : null);
+  }));
+  const on = $("#slist .on"); if (on) on.scrollIntoView({ block: "nearest" });
+  if (!slide) return;
+  $("#curinfo").textContent = `${S.week}주차 ${c + 1}/${list.length} · ${slide.title}`;
+  S.sv.show(S.deck.css, slide, S.sess.step || 0);
+  $("#notes").textContent = slide.notes.replace(/<[^>]+>/g, "");
+  $("#ctrl").replaceChildren(
+    el("button", { class: "btn", onclick: () => goto(0) }, "⏮ 표지"),
+    el("button", { class: "btn", onclick: prev }, "◀ 이전"),
+    el("button", { class: "btn primary", onclick: next }, slide.steps && (S.sess.step || 0) < slide.steps ? `다음 조각 ▶ (${S.sess.step || 0}/${slide.steps})` : "다음 ▶"));
+  const a = actOf(S.week, slide.id), id = slide.id;
+  const ac = $("#actctrl"); ac.replaceChildren();
+  if (a) {
+    ac.append(el("span", { class: "chip" }, `웹앱: ${a.title}`));
+    if (responds(S.week, id) || a.type === "pres") {
+      const closed = !!(S.sess.closed || {})[id];
+      ac.append(el("button", { class: "btn" + (closed ? " warn" : ""), onclick: () => toggleMap("closed", id) }, closed ? "🔒 제출 닫힘 → 열기" : "제출 받는 중 → 닫기"));
+    }
+    if (a.type === "quiz") { const r = !!(S.sess.reveal || {})[id]; ac.append(el("button", { class: "btn" + (r ? " on" : ""), onclick: () => toggleMap("reveal", id) }, r ? "정답 공개됨 → 숨기기" : "정답 공개")); }
+  } else ac.append(el("span", { class: "muted" }, "이 슬라이드에는 웹앱 활동이 없어요"));
+  const modes = [["auto", "자동"], ["slide", "슬라이드만"], ["res", "결과 크게"], ["part", "제출 현황"], ["teams", "모둠"], ["pres", "발표문"]];
+  $("#bvctrl").replaceChildren(el("span", { class: "muted" }, "보드:"), ...modes.map(([m, t]) => el("button", { class: "btn small" + (S.bv.mode === m ? " on" : ""), onclick: () => setDoc(stateRef(), { boardView: { mode: m, t: Date.now() } }, { merge: true }) }, t)));
+  // 응답 구독
+  const src = a && a.type === "review" ? a.from : responds(S.week, id) ? [S.week, id] : null;
+  const key = src ? src.join("|") : "";
+  if (key !== S.key) {
+    S.key = key; S.src = src; S.unsub(); S.docs = [];
+    S.unsub = src ? onSnapshot(respCol(src[0], src[1]), (qs) => { S.docs = qs.docs.map((d) => ({ no: d.id, ...d.data() })); drawRight(); }) : () => {};
+  }
+  drawRight();
+}
+
+async function toggleMap(field, id) {
+  const m = { ...(S.sess[field] || {}) };
+  if (m[id]) delete m[id]; else m[id] = true;
+  try { await updateDoc(sessRef(S.week), { [field]: m }); } catch (e) { toast("저장 실패: " + e.code); }
+}
+
+function drawRight() {
+  if (!S.deck) return;
+  document.querySelectorAll("[data-tab]").forEach((b) => b.classList.toggle("on", b.dataset.tab === S.tab));
+  const R = $("#right"); R.replaceChildren();
+  const o = { roster: S.roster, teamMap: S.teamMap, nTeams: S.nTeams, revealed: true, compact: true };
+  if (S.tab === "resp") {
+    if (!S.src) { R.append(el("p", { class: "muted" }, "이 슬라이드에는 제출 칸이 없어요.")); return; }
+    const h = el("div"); R.append(h); drawResults(h, S.src[0], S.src[1], S.docs, o);
+    if (S.src[0] === S.week && S.docs.length) {
+      R.append(el("p", { class: "flabel" }, "제출 지우기 (잘못 낸 학생)"), el("div", { class: "row wrap" }, S.docs.map((d) => el("button", { class: "btn small ghost", onclick: async () => {
+        if (confirm(`${nameOf(S.roster, d.no)}의 제출을 지울까요?`)) await deleteDoc(respRef(S.src[0], S.src[1], d.no)).catch((e) => toast(e.code));
+      } }, `✕ ${nameOf(S.roster, d.no)}`))));
+    }
+  } else if (S.tab === "part") {
+    if (!S.src) { R.append(el("p", { class: "muted" }, "이 슬라이드에는 제출 칸이 없어요.")); return; }
+    drawParticipation(R, S.src[0], S.src[1], S.docs, S.roster, S.teamMap);
+  } else if (S.tab === "teams") teamsTab(R);
+  else if (S.tab === "pres") presTab(R);
+  else if (S.tab === "roster") rosterTab(R);
+  else toolsTab(R);
+}
+
+function teamsTab(R) {
+  const setN = (n) => setDoc(stateRef(), { teams: Math.max(0, Math.min(10, n)) }, { merge: true });
+  R.append(el("div", { class: "row" }, el("b", {}, "모둠 수"), el("button", { class: "btn", onclick: () => setN(S.nTeams - 1) }, "−"), el("b", { class: "bignum-s" }, String(S.nTeams)), el("button", { class: "btn", onclick: () => setN(S.nTeams + 1) }, "+")),
+    el("p", { class: "muted" }, "학생은 자기 화면에서 모둠을 고를 수 있고, 여기서 강사가 바로 바꿀 수도 있어요. 모둠 수를 줄이면 없어진 모둠의 학생은 '모둠 미정'이 됩니다."));
+  const list = el("div", { class: "tlist" });
+  for (const r of S.roster) {
+    const t = S.teamMap[r.no];
+    const sel = el("select", { onchange: async (e) => {
+      const v = Number(e.target.value);
+      try { if (v) await setDoc(teamRef(r.no), { t: v, at: serverTimestamp() }); else await deleteDoc(teamRef(r.no)); } catch (er) { toast(er.code); }
+    } }, el("option", { value: "" }, "미정"), ...Array.from({ length: S.nTeams }, (_, i) => el("option", { value: i + 1, selected: t === i + 1 }, `${i + 1}모둠`)));
+    list.append(el("div", { class: "trow", style: t && t <= S.nTeams ? `border-left:6px solid ${teamColor(t)}` : "" }, el("span", {}, `${r.no}. ${r.name}`), sel));
+  }
+  R.append(list, el("div", { class: "row" },
+    el("button", { class: "btn small ghost", onclick: async () => {
+      if (!S.nTeams || !confirm("명단 순서대로 모둠을 고르게 나눌까요? 지금 모둠은 바뀝니다.")) return;
+      const b = writeBatch(db); S.roster.forEach((r, i) => b.set(teamRef(r.no), { t: (i % S.nTeams) + 1, at: serverTimestamp() })); await b.commit(); toast("나눴어요");
+    } }, "명단 순서로 고르게 나누기"),
+    el("button", { class: "btn small ghost", onclick: async () => {
+      if (!confirm("모든 학생의 모둠을 비울까요?")) return;
+      const b = writeBatch(db); S.roster.forEach((r) => b.delete(teamRef(r.no))); await b.commit();
+    } }, "모두 미정으로")));
+  const h = el("div"); R.append(el("p", { class: "flabel" }, "미리 보기"), h); drawTeams(h, S.roster, S.teamMap, S.nTeams);
+}
+
+function presTab(R) {
+  R.append(el("p", { class: "muted" }, "모둠원이 1~4주차에 낸 내용이 모여 만들어지는 발표문입니다. '편집 보기'는 빈 칸 안내까지 보여 줍니다."));
+  for (let t = 1; t <= S.nTeams; t++) {
+    const p = S.pres[t] || {}, u = new URL(`p.html?t=${t}`, location.href).href;
+    R.append(el("div", { class: "trow", style: `border-left:6px solid ${teamColor(t)}` }, el("span", {}, el("b", {}, `${t}모둠 `), p.title || "(이름 미정)"),
+      el("span", { class: "row" }, el("a", { class: "btn small", href: u, target: "_blank" }, "보기"), el("a", { class: "btn small ghost", href: u + "&edit", target: "_blank" }, "편집 보기"), el("button", { class: "btn small ghost", onclick: () => copyText(u) }, "링크 복사"))));
+  }
+}
+
+function rosterTab(R) {
+  R.append(el("p", { class: "muted" }, "한 줄에 한 학생: 이름 [Tab] 학생코드 [Tab] 키즐링 아이디 [Tab] 키즐링 비밀번호 [Tab] (마인크래프트 아이디) [Tab] (비밀번호). 이름은 실명이나 김*원 처럼 가린 이름 모두 됩니다. 저장소에는 가린 이름만, 계정은 해당 학생과 강사만 읽을 수 있게 저장됩니다."));
+  const ta = el("textarea", { rows: 10, class: "mono", placeholder: "홍*동\tABC123\t아이디@kizling.com\t비밀번호" });
+  const msg = el("p", { class: "msg" });
+  R.append(ta, el("div", { class: "row" }, el("button", { class: "btn primary", onclick: () => saveRoster(ta.value, msg) }, "명단 저장 (기존 명단 바꾸기)")), msg);
+  const cur = el("div"); R.append(el("p", { class: "flabel" }, `지금 명단 ${S.roster.length}명`), cur);
+  getDocs(collection(db, "acc")).then((qs) => {
+    const acc = {}; qs.forEach((d) => (acc[d.id] = d.data()));
+    const tb = el("table", { class: "tbl" }, el("tr", {}, ["번호", "이름", "학생코드", "키즐링", "마크"].map((h) => el("th", {}, h))));
+    S.roster.forEach((r) => { const a = acc[r.no] || {}; tb.append(el("tr", {}, [r.no, r.name, a.code || "", a.kz_id || "", a.mc_id || ""].map((v) => el("td", {}, String(v))))); });
+    cur.append(tb);
+  }).catch(() => {});
+}
+
+async function saveRoster(text, msg) {
+  const rows = text.split(/\r?\n/).map((l) => l.split(/\t|,/).map((x) => x.trim())).filter((c) => c[0]);
+  if (!rows.length) { msg.textContent = "붙여넣은 내용이 없어요."; return; }
+  const list = [], seen = new Set();
+  for (const [i, c] of rows.entries()) {
+    const name = maskName(c[0]);
+    if (seen.has(name)) { msg.textContent = `가린 이름이 겹쳐요: ${name}. 한 명은 이름 뒤에 숫자를 붙여 구별해 주세요.`; return; }
+    seen.add(name); list.push({ no: i + 1, name, code: c[1] || "", kz_id: c[2] || "", kz_pw: c[3] || "", mc_id: c[4] || "", mc_pw: c[5] || "" });
+  }
+  if (!confirm(`${list.length}명으로 명단을 바꿀까요?`)) return;
+  msg.textContent = "저장 중…";
+  try {
+    const old = await getDocs(collection(db, "students"));
+    const b = writeBatch(db);
+    old.forEach((d) => b.delete(d.ref));
+    for (const r of list) {
+      b.set(studentRef(await nameKey(r.name)), { no: r.no });
+      b.set(accRef(r.no), { code: r.code, kz_id: r.kz_id, kz_pw: r.kz_pw, mc_id: r.mc_id, mc_pw: r.mc_pw });
+    }
+    b.set(rosterRef(), { list: list.map(({ no, name }) => ({ no, name })), at: serverTimestamp() });
+    await b.commit();
+    msg.textContent = `${list.length}명을 저장했어요.`; drawRight();
+  } catch (e) { console.error(e); msg.textContent = "저장하지 못했어요: " + e.code; }
+}
+
+function toolsTab(R) {
+  R.append(el("p", { class: "flabel" }, "제출 내용 내려받기 (CSV, 사진 제외)"),
+    el("div", { class: "row wrap" }, [1, 2, 3, 4].map((w) => el("button", { class: "btn small", onclick: () => exportCsv(w) }, `${w}주차 CSV`))),
+    el("p", { class: "flabel" }, "이번 주 진행"),
+    el("div", { class: "row wrap" },
+      el("button", { class: "btn small ghost", onclick: () => confirm("이번 주 슬라이드를 처음으로 돌릴까요?") && goto(0) }, "슬라이드 처음으로"),
+      el("button", { class: "btn small ghost", onclick: async () => { if (confirm("이번 주 모든 활동의 제출을 닫을까요?")) { const m = {}; Object.keys(ACTS[S.week]).forEach((k) => (m[k] = true)); await updateDoc(sessRef(S.week), { closed: m }); } } }, "이번 주 제출 모두 닫기"),
+      el("button", { class: "btn small ghost", onclick: async () => { await updateDoc(sessRef(S.week), { closed: {} }); } }, "이번 주 제출 모두 열기")));
+}
+
+async function exportCsv(w) {
+  const rows = [["주차", "활동", "번호", "이름", "모둠", "내용"]];
+  for (const [id, a] of Object.entries(ACTS[w])) {
+    if (!responds(w, id)) continue;
+    const qs = await getDocs(respCol(w, id));
+    qs.forEach((d) => {
+      const data = d.data().data || {};
+      const fmt = (x) => Object.entries(x).filter(([, v]) => !(Array.isArray(v) && v.some((s) => String(s || "").startsWith("data:")))).map(([k, v]) => `${k}=${typeof v === "object" ? JSON.stringify(v) : v}`).join(" | ");
+      const parts = a.multi ? (data.items || []).map(fmt) : [fmt(data)];
+      parts.forEach((p) => rows.push([w, a.title, d.id, nameOf(S.roster, d.id), S.teamMap[d.id] || "", p]));
+    });
+  }
+  const csv = "﻿" + rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
+  const a = el("a", { href: URL.createObjectURL(new Blob([csv], { type: "text/csv" })), download: `발명탐정단_${w}주차.csv` });
+  document.body.append(a); a.click(); a.remove();
+}

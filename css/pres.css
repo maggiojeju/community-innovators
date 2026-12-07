@@ -1,0 +1,51 @@
+body.present{background:#2F3B33;overflow:hidden;height:100vh}
+#stagewrap{position:fixed;inset:0 0 56px 0}
+#stage{position:absolute;width:1600px;height:900px;transform-origin:0 0}
+.pnav{position:fixed;left:0;right:0;bottom:0;height:56px;display:flex;align-items:center;justify-content:center;gap:12px;color:#fff;font-weight:700}
+.pp-loading{color:#fff;font-size:40px;text-align:center;padding-top:400px}
+.pp{width:1600px;height:900px;background:#FFFDF6;border-radius:28px;padding:70px 90px;display:flex;flex-direction:column;gap:32px;position:relative;overflow:hidden;border:8px solid #533D36}
+.pp-head{display:flex;align-items:center;gap:20px}
+.pp-head h2{font-size:64px;margin:0;color:#4B3A33}
+.pp-n{width:76px;height:76px;border-radius:50%;background:#4A7C5B;color:#fff;font-family:'Black Han Sans';font-size:44px;display:flex;align-items:center;justify-content:center;flex:none}
+.pp-empty{font-size:30px;color:#A89A8F;border:4px dashed #E2D6C6;border-radius:24px;padding:40px;text-align:center}
+.pp.cover{background:#4A7C5B;color:#fff;justify-content:center}
+.pp-cover{display:flex;align-items:center;gap:60px}
+.pp-cover>div{flex:1;display:flex;flex-direction:column;gap:24px}
+.pp-eyebrow{font-size:30px;color:#FFE38A;font-weight:700;margin:0}
+.pp-cover h1{font-size:110px;line-height:1.1;margin:0}
+.pp-intro{font-size:40px;line-height:1.45;margin:0}
+.pp.cover .pp-empty{color:#E3F1D9;border-color:#8FB59A}
+.pp-members{display:flex;gap:12px;flex-wrap:wrap}
+.pp-members span{background:rgba(255,255,255,.15);border-radius:999px;padding:10px 22px;font-size:28px;font-weight:700}
+.pp-members i{font-style:normal;font-weight:400;opacity:.8;margin-left:8px;font-size:22px}
+.pp-icon{width:380px;height:380px;object-fit:contain;background:#fff;border-radius:32px;padding:20px}
+.pp-big{font-size:52px;font-weight:900;line-height:1.35;margin:0}
+.pp-notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px;flex:1;min-height:0}
+.pp-note{border-radius:24px;padding:26px;display:flex;flex-direction:column;gap:10px;overflow:hidden}
+.pp-note.c0{background:#FDE2E6}.pp-note.c1{background:#FFF3C4}.pp-note.c2{background:#DCEEFA}
+.pp-note b{font-size:24px;color:#7A6A60}
+.pp-note p{font-size:30px;font-weight:700;margin:0;line-height:1.35}
+.pp-note .pp-how{font-weight:400;font-size:28px}
+.pp-note img{width:100%;flex:1;min-height:0;object-fit:cover;border-radius:16px}
+.pp-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:28px}
+.pp-card{background:#DCEEFA;border-radius:28px;padding:36px;display:flex;flex-direction:column;gap:16px}
+.pp-card h3{font-size:40px;line-height:1.3;margin:0}
+.pp-card p{font-size:30px;line-height:1.45;margin:0}
+.pp-kw{font-size:26px!important;font-weight:700;color:#3B6E9E}
+.pp-weak{color:#7A6A60}
+.pp.improve .pp-card{background:#FFF3C4}.pp.improve .pp-kw{color:#8A6A12}
+.pp-split{display:flex;gap:48px;flex:1;min-height:0;align-items:stretch}
+.pp-split>*{flex:1;min-width:0}
+.pp-steps{margin:0;padding:0;list-style:none;counter-reset:s;display:flex;flex-direction:column;gap:22px;justify-content:center}
+.pp-steps li{counter-increment:s;font-size:40px;font-weight:700;line-height:1.35;display:flex;gap:20px;align-items:center;background:#E3F1D9;border-radius:24px;padding:24px 30px}
+.pp-steps li::before{content:counter(s);font-family:'Black Han Sans';color:#fff;background:#4A7C5B;border-radius:50%;width:60px;height:60px;display:flex;align-items:center;justify-content:center;flex:none;font-size:34px}
+.pp-imgs{display:flex;flex-direction:column;gap:16px;min-height:0}
+.pp-imgs img{flex:1;min-height:0;width:100%;object-fit:contain;background:#F4EFE6;border-radius:24px}
+.pp-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px;flex:1;min-height:0}
+.pp-gallery figure{margin:0;display:flex;flex-direction:column;gap:10px;min-height:0}
+.pp-gallery img{flex:1;min-height:0;width:100%;object-fit:cover;border-radius:24px}
+.pp-gallery figcaption{font-size:28px;font-weight:700;text-align:center}
+.pp-col{display:flex;flex-direction:column;gap:28px;justify-content:center}
+.pp-slogan{font-family:'Black Han Sans';font-size:64px;line-height:1.3;color:#4A7C5B;margin:0}
+.pp-links{display:flex;flex-direction:column;gap:10px}
+.pp-links a{font-size:30px;font-weight:700;color:#3B6E9E}

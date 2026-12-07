@@ -1,0 +1,72 @@
+rules_version = '2';
+// 우리마을 발명탐정단 수업 웹앱 보안 규칙
+// - 서버에는 실명을 저장하지 않습니다. 명단은 가린 이름(김*원)과 번호만 씁니다.
+// - 강사는 admins/{이메일} 문서가 있는 Google 계정입니다.
+// - 수업이 끝나면 README의 '수업 후 잠그기' 규칙으로 바꿉니다.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signed() { return request.auth != null; }
+    function isTeacher() {
+      return signed() && request.auth.token.get('email', '') != ''
+        && request.auth.token.get('email_verified', false) == true
+        && exists(/databases/$(database)/documents/admins/$(request.auth.token.email));
+    }
+    function isMember() { return signed() && exists(/databases/$(database)/documents/members/$(request.auth.uid)); }
+    function myNo() { return get(/databases/$(database)/documents/members/$(request.auth.uid)).data.no; }
+    function myTeam() {
+      let p = /databases/$(database)/documents/team/$(myNo());
+      return exists(p) ? string(get(p).data.t) : '';
+    }
+    // act 형식: "w1__mapping"
+    function isOpen(act) {
+      let parts = act.split('__');
+      let s = get(/databases/$(database)/documents/sessions/$(parts[0])).data;
+      return !(parts[1] in s.get('closed', {}));
+    }
+    match /admins/{email} {
+      allow get: if signed() && request.auth.token.get('email', '') == email;
+      allow list, write: if false;
+    }
+    match /app/{id} { allow read: if signed(); allow write: if isTeacher(); }
+    match /sessions/{sid} { allow read: if signed(); allow write: if isTeacher(); }
+    match /roster/{id} { allow read: if signed(); allow write: if isTeacher(); }
+    // 가린 이름 해시 → 번호. 한 문서씩만 읽을 수 있고 목록은 강사만.
+    match /students/{key} {
+      allow get: if signed();
+      allow list, write: if isTeacher();
+    }
+    // 학생코드·키즐링·마인크래프트 계정: 그 학생과 강사만
+    match /acc/{no} {
+      allow get: if isTeacher() || (isMember() && myNo() == no);
+      allow list, write: if isTeacher();
+    }
+    match /members/{uid} {
+      allow get: if signed() && (request.auth.uid == uid || isTeacher());
+      allow list: if isTeacher();
+      allow create, update: if (signed() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['no', 'at'])
+        && request.resource.data.no is string && request.resource.data.no.matches('^[1-9][0-9]?$')) || isTeacher();
+      allow delete: if isTeacher() || (signed() && request.auth.uid == uid);
+    }
+    // 모둠: 학생은 자기 번호의 모둠만 고를 수 있고, 강사는 누구든 바꿀 수 있어요.
+    match /team/{no} {
+      allow read: if signed();
+      allow write: if isTeacher() || (isMember() && myNo() == no
+        && request.resource.data.keys().hasOnly(['t', 'at'])
+        && request.resource.data.t is int && request.resource.data.t >= 1 && request.resource.data.t <= 10);
+    }
+    match /resp/{act}/u/{no} {
+      allow read: if signed();
+      allow create, update: if isTeacher() || (isMember() && myNo() == no && isOpen(act)
+        && request.resource.data.no == no
+        && request.resource.data.keys().hasOnly(['no', 'data', 'at']));
+      allow delete: if isTeacher() || (isMember() && myNo() == no && isOpen(act));
+    }
+    // 모둠 발표문: 같은 모둠 학생 누구나 고칠 수 있어요. 공유 링크로는 읽기만.
+    match /pres/{t} {
+      allow read: if signed();
+      allow write: if isTeacher() || (isMember() && myTeam() == t
+        && request.resource.data.keys().hasOnly(['title', 'intro', 'reason', 's1', 's2', 's3', 'use1', 'use2', 'use3', 'slogan', 'useImg', 'by', 'at']));
+    }
+  }
+}

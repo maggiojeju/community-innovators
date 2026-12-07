@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>우리마을 발명탐정단</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body class="student">
+<div id="gate" class="gate">
+  <div class="gate-card">
+    <p class="eyebrow">우리마을 발명탐정단 · 서귀포시청소년문화의집</p>
+    <h1>탐정단 입장</h1>
+    <div id="again" hidden>
+      <p class="lead"><b id="again-name"></b> 학생이 맞나요?</p>
+      <div class="row"><button id="again-yes" class="btn primary big">네, 계속할게요</button><button id="again-no" class="btn big">아니요, 다른 이름</button></div>
+    </div>
+    <form id="name-form" hidden>
+      <label for="sname">내 이름 (성과 이름 모두)</label>
+      <input id="sname" autocomplete="off" maxlength="10" placeholder="예: 홍길동">
+      <button class="btn primary big" type="submit">입장</button>
+    </form>
+    <p id="gate-msg" class="muted">불러오는 중…</p>
+  </div>
+</div>
+<div id="app" hidden>
+  <header class="bar-top">
+    <b class="brand">발명탐정단</b>
+    <span id="wk" class="chip ghost"></span>
+    <button id="me" class="chip" title="내 학생코드와 계정"></button>
+    <select id="myteam" class="chip sel" title="내 모둠"></select>
+    <a id="presbtn" class="btn small ghost" target="_blank" hidden>📑 우리 모둠 발표문</a>
+    <nav class="nav">
+      <button id="prev" class="btn">◀</button>
+      <span id="pos" class="muted"></span>
+      <button id="next" class="btn">▶</button>
+      <button id="now" class="btn primary" hidden>지금 화면으로</button>
+      <button id="out" class="btn small ghost" title="다른 친구가 이 기기를 쓸 때">나가기</button>
+    </nav>
+  </header>
+  <p id="behind" class="behind" hidden>지난 화면을 보고 있어요. 다 봤으면 '지금 화면으로'를 눌러요.</p>
+  <main class="split">
+    <div id="slide"></div>
+    <section id="act" class="panel"></section>
+  </main>
+</div>
+<div id="drawer" class="drawer" hidden></div>
+<script type="module" src="js/student.js"></script>
+</body>
+</html>
