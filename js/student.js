@@ -136,7 +136,7 @@ function openDrawer() {
   const row = (label, v, what) => el("div", { class: "codebox" }, el("span", { class: "muted" }, label), el("b", { class: "code small" }, v || "—"), v ? el("button", { class: "btn", onclick: () => copyText(v, `${what}을(를) 복사했어요`) }, "복사") : null);
   d.replaceChildren(el("div", { class: "drawer-card" },
     el("h2", {}, `🕵️ ${S.name}`),
-    el("p", { class: "flabel" }, "학생코드 (설문용)"), row("코드", a.code, "학생코드"),
+    el("p", { class: "flabel" }, "학생코드 (설문용)"), a.code ? el("button", { class: "btn", onclick: () => copyText(a.code, "학생코드를 복사했어요") }, "📋 내 학생코드 복사하기") : el("p", { class: "muted" }, "—"),
     el("p", { class: "flabel" }, "키즐링 계정"), row("아이디", a.kz_id, "아이디"), row("비밀번호", a.kz_pw, "비밀번호"),
     a.mc_id ? [el("p", { class: "flabel" }, "마인크래프트 계정"), row("아이디", a.mc_id, "아이디"), row("비밀번호", a.mc_pw, "비밀번호")] : null,
     el("button", { class: "btn primary", onclick: () => (d.hidden = true) }, "닫기")));

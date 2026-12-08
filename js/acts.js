@@ -41,9 +41,10 @@ function survey(box, a, ctx) {
   const code = acc.code || "";
   box.append(
     el("p", { class: "lead" }, `${a.kind} 설문은 이름 대신 학생코드로 해요.`),
-    el("div", { class: "codebox" }, el("span", { class: "muted" }, "내 학생코드"), el("b", { class: "code" }, code || "선생님께 물어봐요"),
-      code ? el("button", { class: "btn primary", onclick: () => copyText(code, "학생코드를 복사했어요") }, "복사") : null),
-    el("ol", { class: "steps" }, el("li", {}, "[복사]를 눌러요"), el("li", {}, "[설문 열기]를 눌러 새 창을 열어요"), el("li", {}, "학생코드 칸에 붙여넣고 설문을 끝까지 해요")),
+    code ? el("button", { class: "btn big", onclick: () => copyText(code, "학생코드를 복사했어요") }, "📋 내 학생코드 복사하기")
+      : el("p", { class: "warn" }, "학생코드가 없어요. 선생님께 알려 주세요."),
+    el("p", { class: "muted" }, "학생코드는 나만 쓰는 코드라 화면에 보이지 않아요. 버튼을 누르면 복사돼요."),
+    el("ol", { class: "steps" }, el("li", {}, "[내 학생코드 복사하기]를 눌러요"), el("li", {}, "[설문 열기]를 눌러 새 창을 열어요"), el("li", {}, "학생코드 칸에 붙여넣고 설문을 끝까지 해요")),
     el("a", { class: "btn big primary", href: SURVEY_URL, target: "_blank", rel: "noopener" }, `${a.kind} 설문 열기 ↗`));
   const chk = el("button", { class: "btn" }, "설문을 다 했어요 ✓");
   const set = (d) => { chk.textContent = d ? "다 했어요 ✓ (완료)" : "설문을 다 했어요 ✓"; chk.classList.toggle("on", !!d); };

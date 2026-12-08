@@ -178,7 +178,7 @@ function rosterTab(R) {
   getDocs(collection(db, "acc")).then((qs) => {
     const acc = {}; qs.forEach((d) => (acc[d.id] = d.data()));
     const tb = el("table", { class: "tbl" }, el("tr", {}, ["번호", "이름", "학생코드", "키즐링", "마크"].map((h) => el("th", {}, h))));
-    S.roster.forEach((r) => { const a = acc[r.no] || {}; tb.append(el("tr", {}, [r.no, r.name, a.code || "", a.kz_id || "", a.mc_id || ""].map((v) => el("td", {}, String(v))))); });
+    S.roster.forEach((r) => { const a = acc[r.no] || {}; tb.append(el("tr", {}, [r.no, r.name, a.code ? "있음 ✓" : "", a.kz_id || "", a.mc_id || ""].map((v) => el("td", {}, String(v))))); });
     cur.append(tb);
   }).catch(() => {});
 }
