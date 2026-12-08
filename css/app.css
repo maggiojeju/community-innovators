@@ -170,3 +170,5 @@ body.board{background:#2F3B33;color:#fff;overflow:hidden}
 .wait-card h2{font-size:28px;margin:0}
 .chip.live-on{background:#E3F1E6;border-color:#4B7B5A;color:#2F5D3D;font-weight:700}
 .chip.live-off{background:var(--red2);border-color:var(--red);color:var(--red);font-weight:700}
+.drawer-card.wide{width:min(760px,100%)}
+.sel.big{font-size:16px;padding:8px 10px;border:3px solid #533D36;border-radius:12px;background:#fff}

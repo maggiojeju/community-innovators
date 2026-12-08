@@ -126,7 +126,7 @@ function drawRight() {
   if (!S.deck) return;
   document.querySelectorAll("[data-tab]").forEach((b) => b.classList.toggle("on", b.dataset.tab === S.tab));
   const R = $("#right"); R.replaceChildren();
-  const o = { roster: S.roster, teamMap: S.teamMap, nTeams: S.nTeams, revealed: true, compact: true };
+  const o = { roster: S.roster, teamMap: S.teamMap, nTeams: S.nTeams, revealed: true, compact: true, showTest: true };
   if (S.tab === "resp") {
     if (!S.src) { R.append(el("p", { class: "muted" }, "이 슬라이드에는 제출 칸이 없어요.")); return; }
     const h = el("div"); R.append(h); drawResults(h, S.src[0], S.src[1], S.docs, { ...o, onDownload: (d) => downloadFile(S.src[0], S.src[1], d.no, d.data).catch((e) => toast("내려받지 못했어요: " + e.code)) });
@@ -160,7 +160,7 @@ function teamsTab(R) {
   R.append(list, el("div", { class: "row" },
     el("button", { class: "btn small ghost", onclick: async () => {
       if (!S.nTeams || !confirm("명단 순서대로 모둠을 고르게 나눌까요? 지금 모둠은 바뀝니다.")) return;
-      const b = writeBatch(db); S.roster.forEach((r, i) => b.set(teamRef(r.no), { t: (i % S.nTeams) + 1, at: serverTimestamp() })); await b.commit(); toast("나눴어요");
+      const b = writeBatch(db); S.roster.filter((r) => !r.test).forEach((r, i) => b.set(teamRef(r.no), { t: (i % S.nTeams) + 1, at: serverTimestamp() })); await b.commit(); toast("나눴어요");
     } }, "명단 순서로 고르게 나누기"),
     el("button", { class: "btn small ghost", onclick: async () => {
       if (!confirm("모든 학생의 모둠을 비울까요?")) return;
@@ -183,13 +183,27 @@ function rosterTab(R) {
   const ta = el("textarea", { rows: 10, class: "mono", placeholder: "홍*동\tABC123\t아이디@kizling.com\t비밀번호" });
   const msg = el("p", { class: "msg" });
   R.append(ta, el("div", { class: "row" }, el("button", { class: "btn primary", onclick: () => saveRoster(ta.value, msg) }, "명단 저장 (기존 명단 바꾸기)")), msg);
-  const cur = el("div"); R.append(el("p", { class: "flabel" }, `지금 명단 ${S.roster.length}명`), cur);
+  const nReal = S.roster.filter((r) => !r.test).length, hasTest = S.roster.some((r) => r.test);
+  const cur = el("div"); R.append(el("p", { class: "flabel" }, `지금 명단 ${nReal}명` + (hasTest ? " + 테스트 자리" : "")),
+    el("div", { class: "row wrap" }, hasTest ? el("span", { class: "muted" }, "🧪 테스트 자리: 학생 화면에서 이름에 '테스트'를 넣으면 들어가요 (99번, 집계에서 빠져요)") : el("button", { class: "btn small", onclick: addTestSlot }, "🧪 테스트 학생 자리 만들기")), cur);
   getDocs(collection(db, "acc")).then((qs) => {
     const acc = {}; qs.forEach((d) => (acc[d.id] = d.data()));
     const tb = el("table", { class: "tbl" }, el("tr", {}, ["번호", "이름", "학생코드", "키즐링", "마크"].map((h) => el("th", {}, h))));
     S.roster.forEach((r) => { const a = acc[r.no] || {}; tb.append(el("tr", {}, [r.no, r.name, a.code ? "있음 ✓" : "", a.kz_id || "", a.mc_id || ""].map((v) => el("td", {}, String(v))))); });
     cur.append(tb);
   }).catch(() => {});
+}
+
+const TEST = { no: 99, name: "테스트" };
+async function addTestSlot() {
+  if (S.roster.some((r) => r.test)) { toast("테스트 자리가 이미 있어요"); return; }
+  try {
+    const b = writeBatch(db);
+    b.set(studentRef(await nameKey(maskName(TEST.name))), { no: TEST.no });
+    b.set(accRef(TEST.no), { code: "", kz_id: "", kz_pw: "", mc_id: "", mc_pw: "" });
+    b.set(rosterRef(), { list: [...S.roster, { no: TEST.no, name: maskName(TEST.name), test: true }], at: serverTimestamp() }, { merge: true });
+    await b.commit(); toast("테스트 자리를 만들었어요. 학생 화면에서 이름에 '테스트'를 넣어요");
+  } catch (e) { toast("만들지 못했어요: " + e.code); }
 }
 
 async function saveRoster(text, msg) {
@@ -211,7 +225,10 @@ async function saveRoster(text, msg) {
       b.set(studentRef(await nameKey(r.name)), { no: r.no });
       b.set(accRef(r.no), { code: r.code, kz_id: r.kz_id, kz_pw: r.kz_pw, mc_id: r.mc_id, mc_pw: r.mc_pw });
     }
-    b.set(rosterRef(), { list: list.map(({ no, name }) => ({ no, name })), at: serverTimestamp() });
+    // 테스트 학생 자리(99번, 이름 "테스트"): 강사가 학생 화면을 미리 써 볼 때
+    b.set(studentRef(await nameKey(maskName(TEST.name))), { no: TEST.no });
+    b.set(accRef(TEST.no), { code: "", kz_id: "", kz_pw: "", mc_id: "", mc_pw: "" });
+    b.set(rosterRef(), { list: [...list.map(({ no, name }) => ({ no, name })), { no: TEST.no, name: maskName(TEST.name), test: true }], at: serverTimestamp() });
     await b.commit();
     msg.textContent = `${list.length}명을 저장했어요.`; drawRight();
   } catch (e) { console.error(e); msg.textContent = "저장하지 못했어요: " + e.code; }
@@ -221,7 +238,7 @@ function toolsTab(R) {
   const wf = el("div"); R.append(el("p", { class: "flabel" }, "🧱 학생 월드 파일 (1주차부터 계속 다시 올릴 수 있어요)"), wf);
   getDocs(respCol(1, "mc-file")).then((qs) => {
     const docs = qs.docs.map((d) => ({ no: d.id, ...d.data() }));
-    drawResults(wf, 1, "mc-file", docs, { roster: S.roster, onDownload: (d) => downloadFile(1, "mc-file", d.no, d.data).catch((e) => toast("내려받지 못했어요: " + e.code)) });
+    drawResults(wf, 1, "mc-file", docs, { roster: S.roster, showTest: true, onDownload: (d) => downloadFile(1, "mc-file", d.no, d.data).catch((e) => toast("내려받지 못했어요: " + e.code)) });
   }).catch(() => wf.append(el("p", { class: "muted" }, "불러오지 못했어요")));
   R.append(el("p", { class: "flabel" }, "제출 내용 내려받기 (CSV, 사진 제외)"),
     el("div", { class: "row wrap" }, [1, 2, 3, 4].map((w) => el("button", { class: "btn small", onclick: () => exportCsv(w) }, `${w}주차 CSV`))),

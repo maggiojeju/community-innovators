@@ -38,19 +38,20 @@ function cardFor(a, d, who) {
 
 export function drawResults(host, w, id, docs, o = {}) {
   host.replaceChildren();
+  if (!o.showTest) docs = docs.filter((d) => String(d.no) !== "99"); // 테스트 자리 제출은 강사 화면에서만
   const a = actOf(w, id) || (id === "mc-file" ? { type: "file" } : null); if (!a) return; // mc-file은 슬라이드가 아닌 고정 칸
-  const roster = o.roster || [], teamMap = o.teamMap || {}, nTeams = o.nTeams || 0;
+  const roster = o.roster || [], nReal = roster.filter((r) => !r.test).length, teamMap = o.teamMap || {}, nTeams = o.nTeams || 0;
   if (a.type === "quiz") return drawQuiz(host, a, docs, o);
   if (a.type === "survey") {
     const n = docs.filter((d) => d.data && d.data.done).length;
-    host.append(el("div", { class: "bignum" }, el("b", {}, `${n}`), el("span", {}, ` / ${roster.length || "?"}명 완료`)));
+    host.append(el("div", { class: "bignum" }, el("b", {}, `${n}`), el("span", {}, ` / ${nReal || "?"}명 완료`)));
     return;
   }
   if (a.type === "file") {
     const got = {}; docs.forEach((d) => (got[d.no] = d.data || {}));
     const g = el("div", { class: "pgrid" });
     roster.forEach((r) => { const f = got[r.no]; g.append(el("div", { class: "pcell" + (f ? " ok" : "") }, el("b", {}, r.name), el("span", {}, f ? `${f.name} · ${f.size >= 1048576 ? (f.size / 1048576).toFixed(1) + "MB" : Math.max(1, Math.round(f.size / 1024)) + "KB"}` : "아직"), el("i", {}, f ? "✓" : ""))); });
-    host.append(el("p", { class: "muted" }, `${docs.length} / ${roster.length}명 올림`), g);
+    host.append(el("p", { class: "muted" }, `${docs.filter((d) => d.no !== "99").length} / ${nReal}명 올림`), g);
     if (o.onDownload) host.append(el("p", { class: "flabel" }, "내려받기"), el("div", { class: "row wrap" }, docs.map((d) => el("button", { class: "btn small", onclick: () => o.onDownload(d) }, `⬇ ${nameOf(roster, d.no)}`))));
     return;
   }
@@ -91,7 +92,8 @@ export function drawParticipation(host, w, id, docs, roster, teamMap) {
   host.replaceChildren();
   const got = new Set(docs.map((d) => String(d.no)));
   const a = actOf(w, id);
-  host.append(el("h2", { class: "ptitle" }, a ? `${a.title} · 제출 ${got.size} / ${roster.length}` : "제출 현황"));
+  const real = roster.filter((r) => !r.test), nGot = real.filter((r) => got.has(String(r.no))).length;
+  host.append(el("h2", { class: "ptitle" }, a ? `${a.title} · 제출 ${nGot} / ${real.length}` : "제출 현황"));
   const g = el("div", { class: "pgrid" });
   [...roster].sort((x, y) => (teamMap[x.no] || 99) - (teamMap[y.no] || 99) || x.no - y.no).forEach((r) => {
     const t = teamMap[r.no];

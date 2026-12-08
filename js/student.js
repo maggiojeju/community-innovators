@@ -1,9 +1,10 @@
-import { auth, anon, getDoc, setDoc, deleteDoc, onSnapshot, serverTimestamp, signOut, stateRef, sessRef, rosterRef, teamCol, teamRef, accRef, studentRef, memberRef, errMsg } from "./fb.js";
-import { loadDeck } from "./deck.js";
+import { auth, anon, getDoc, setDoc, deleteDoc, onSnapshot, serverTimestamp, signOut, stateRef, sessRef, rosterRef, teamCol, teamRef, accRef, studentRef, memberRef, respCol, errMsg } from "./fb.js";
+import { loadDeck, ACTS } from "./deck.js";
 import { SlideView } from "./slide-view.js";
 import { renderActivity, presUrl } from "./acts.js";
 import { el, $, toast, maskName, nameKey, copyText } from "./ui.js";
 import { fileBox } from "./files.js";
+import { drawResults } from "./results.js";
 
 const S = { no: null, name: "", week: 1, nTeams: 0, sess: { current: 0, step: 0 }, view: 0, follow: true, deck: null, roster: [], teamMap: {}, acc: null, actKey: "", cleanup: () => {}, unsess: () => {} };
 const LS = "ci-name";
@@ -56,6 +57,7 @@ function start(no, name) {
   $("#me").textContent = `🕵️ ${name}`;
   $("#me").onclick = openDrawer;
   $("#worldbtn").onclick = openWorld;
+  $("#seebtn").onclick = openSee;
   $("#out").onclick = () => { if (confirm("나갈까요? 다음 친구가 자기 이름으로 들어올 수 있어요.")) leave(); };
   $("#myteam").onchange = async (e) => {
     const t = Number(e.target.value); if (!t) return;
@@ -140,6 +142,35 @@ function render() {
   S.actKey = key;
   S.cleanup();
   S.cleanup = renderActivity($("#act"), { w: S.week, id, no: S.no, name: S.name, open: () => open, revealed: () => rev, team: myTeam, nTeams: () => S.nTeams, roster: () => S.roster, teamMap: () => S.teamMap, acc: () => S.acc });
+}
+
+// 친구들 제출 모아 보기: 지난 주차는 전부, 이번 주차는 선생님이 지나온 슬라이드까지
+function openSee() {
+  const d = $("#drawer");
+  const card = el("div", { class: "drawer-card wide" }, el("h2", {}, "👀 친구들 제출"));
+  const close = () => { offs.forEach((f) => f()); d.hidden = true; };
+  const offs = [];
+  const items = [];
+  for (let w = 1; w <= S.week; w++) {
+    const list = S.deck.weeks[w] || [];
+    const upto = w < S.week ? list.length - 1 : (live() ? (S.sess.current || 0) : -1);
+    list.forEach((s, i) => { const a = (ACTS[w] || {})[s.id]; if (i <= upto && a && a.type === "form") items.push({ w, id: s.id, a }); });
+  }
+  if (!items.length) card.append(el("p", { class: "muted" }, "아직 볼 수 있는 제출이 없어요."));
+  const sel = el("select", { class: "sel big" }, ...items.map((it, k) => el("option", { value: k }, `${it.w}주차 · ${it.a.title}`)));
+  const host = el("div");
+  const show = () => {
+    offs.forEach((f) => f()); offs.length = 0;
+    const it = items[Number(sel.value)]; if (!it) return;
+    offs.push(onSnapshot(respCol(it.w, it.id), (qs) => {
+      const docs = qs.docs.map((x) => ({ no: x.id, ...x.data() }));
+      drawResults(host, it.w, it.id, docs, { roster: S.roster, teamMap: S.teamMap, nTeams: S.nTeams, compact: true, myTeam: myTeam() });
+    }, () => host.replaceChildren(el("p", { class: "muted" }, "불러오지 못했어요"))));
+  };
+  if (items.length) { sel.value = String(items.length - 1); sel.onchange = show; card.append(sel, host); show(); }
+  card.append(el("button", { class: "btn", onclick: close }, "닫기"));
+  d.replaceChildren(card); d.hidden = false;
+  d.onclick = (e) => { if (e.target === d) close(); };
 }
 
 function openWorld() {

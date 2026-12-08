@@ -283,9 +283,9 @@ function pres(box, a, ctx) {
 
 function review(box, a, ctx) {
   const [w, act] = a.from;
-  const h = el("div"); box.append(el("p", { class: "lead" }, "우리 모둠이 지난주에 붙인 쪽지예요. 한 문장으로 말해 봐요: \"○○에서 △△ 때문에 □□가 불편해요\""), h);
+  const h = el("div"); box.append(el("p", { class: "lead" }, "지난주에 붙인 쪽지예요. 우리 모둠 칸에 테두리가 있어요. 한 문장으로 말해 봐요: \"○○에서 △△ 때문에 □□가 불편해요\""), h);
   return onSnapshot(respCol(w, act), (qs) => {
     const docs = qs.docs.map((d) => ({ no: d.id, ...d.data() }));
-    drawResults(h, w, act, docs, { roster: ctx.roster(), teamMap: ctx.teamMap(), nTeams: ctx.nTeams(), compact: true, onlyTeam: ctx.team() || null });
+    drawResults(h, w, act, docs, { roster: ctx.roster(), teamMap: ctx.teamMap(), nTeams: ctx.nTeams(), compact: true, myTeam: ctx.team() || null });
   }, () => {});
 }
