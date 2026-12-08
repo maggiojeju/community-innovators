@@ -62,6 +62,12 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['no', 'data', 'at']));
       allow delete: if isTeacher() || (isMember() && myNo() == no && isOpen(act));
     }
+    // 마인크래프트 월드 파일 조각: 그 학생과 강사만 읽고, 학생은 자기 번호에만 써요.
+    match /uploads/{act}/u/{no}/c/{i} {
+      allow read: if isTeacher() || (isMember() && myNo() == no);
+      allow write: if isTeacher() || (isMember() && myNo() == no && isOpen(act)
+        && request.resource.data.keys().hasOnly(['d']) && request.resource.data.d is string);
+    }
     // 모둠 발표문: 같은 모둠 학생 누구나 고칠 수 있어요. 공유 링크로는 읽기만.
     match /pres/{t} {
       allow read: if signed();

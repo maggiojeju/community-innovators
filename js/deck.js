@@ -39,6 +39,8 @@ export const ACTS = {
     "tm-share": { type: "form", title: "내 AI 모델 링크", pres: "AI", links: [["Teachable Machine 열기", "https://teachablemachine.withgoogle.com/train/image"]], fields: [
       { k: "url", id: "url", label: "공유 가능한 링크 붙여넣기", ph: "https://teachablemachine.withgoogle.com/models/...", must: "teachablemachine.withgoogle.com/models/", req: true },
       { k: "text", id: "what", label: "무엇과 무엇을 구별하나요?", ph: "예: 우산 펼침 / 접힘", req: true }] },
+    "w1-mc-login-1": { type: "account", title: "마인크래프트 계정", which: "mc" },
+    "mc-upload": { type: "file", title: "내 월드 파일 올리기", from: [1, "mc-file"] },
     "wrap-2": { type: "quiz", title: "1주차 마무리 퀴즈", items: [
       { q: "Q2. Quick, Draw!와 AutoDraw의 다른 점은?", opts: ["둘 다 똑같은 게임", "Quick, Draw!는 맞히기 게임, AutoDraw는 그림 도와주기", "AutoDraw는 사진을 찍는 앱"], answer: 1 },
       { q: "Q3. AI가 배우는 3단계 순서는?", opts: ["학습 → 데이터 → 예측", "데이터 → 학습 → 예측", "예측 → 학습 → 데이터"], answer: 1 },
@@ -102,7 +104,7 @@ export const ACTS = {
   }
 };
 
-export const NO_RESP = ["info", "team", "account", "mylinks", "pres", "review"];
+export const NO_RESP = ["info", "team", "account", "mylinks", "pres", "review", "file"]; // file은 from(고정 칸)에서 읽어요
 export const actOf = (w, id) => (ACTS[w] || {})[id] || null;
 export const responds = (w, id) => { const a = actOf(w, id); return !!a && !NO_RESP.includes(a.type); };
 export { SURVEY_URL };
@@ -129,3 +131,6 @@ export async function loadDeck() {
   _deck = { meta, css, weeks };
   return _deck;
 }
+
+// 결과를 읽을 칸: 다시보기·파일은 고정 칸(from), 나머지는 그 슬라이드 칸
+export const srcOf = (w, id) => { const a = actOf(w, id); return a && a.from ? a.from : responds(w, id) ? [w, id] : null; };

@@ -1,9 +1,10 @@
 import { db, auth, googleLogin, onAuthStateChanged, signOut, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, onSnapshot, collection, writeBatch, serverTimestamp,
   stateRef, sessRef, rosterRef, teamCol, teamRef, accRef, studentRef, presCol, respCol, respRef } from "./fb.js";
-import { loadDeck, actOf, responds, ACTS } from "./deck.js";
+import { loadDeck, actOf, responds, srcOf, ACTS } from "./deck.js";
 import { SlideView } from "./slide-view.js";
 import { drawResults, drawParticipation, drawTeams, nameOf } from "./results.js";
 import { el, $, toast, maskName, nameKey, teamColor, copyText } from "./ui.js";
+import { downloadFile } from "./files.js";
 
 const S = { week: 1, nTeams: 0, sess: { current: 0, step: 0 }, roster: [], teamMap: {}, pres: {}, docs: [], tab: "resp", key: null, unsub: () => {}, unsess: () => {} };
 const slides = () => S.deck.weeks[S.week] || [];
@@ -98,11 +99,11 @@ function drawAll() {
   const modes = [["auto", "자동"], ["slide", "슬라이드만"], ["res", "결과 크게"], ["part", "제출 현황"], ["teams", "모둠"], ["pres", "발표문"]];
   $("#bvctrl").replaceChildren(el("span", { class: "muted" }, "보드:"), ...modes.map(([m, t]) => el("button", { class: "btn small" + (S.bv.mode === m ? " on" : ""), onclick: () => setDoc(stateRef(), { boardView: { mode: m, t: Date.now() } }, { merge: true }) }, t)));
   // 응답 구독
-  const src = a && a.type === "review" ? a.from : responds(S.week, id) ? [S.week, id] : null;
+  const src = srcOf(S.week, id);
   const key = src ? src.join("|") : "";
   if (key !== S.key) {
     S.key = key; S.src = src; S.unsub(); S.docs = [];
-    S.unsub = src ? onSnapshot(respCol(src[0], src[1]), (qs) => { S.docs = qs.docs.map((d) => ({ no: d.id, ...d.data() })); drawRight(); }) : () => {};
+    S.unsub = src ? onSnapshot(respCol(src[0], src[1]), (qs) => { S.docs = qs.docs.map((d) => ({ no: d.id, ...d.data() })); drawRight(); }, (e) => { console.error("resp", e); toast("응답을 못 읽었어요: " + e.code); }) : () => {};
   }
   drawRight();
 }
@@ -120,7 +121,7 @@ function drawRight() {
   const o = { roster: S.roster, teamMap: S.teamMap, nTeams: S.nTeams, revealed: true, compact: true };
   if (S.tab === "resp") {
     if (!S.src) { R.append(el("p", { class: "muted" }, "이 슬라이드에는 제출 칸이 없어요.")); return; }
-    const h = el("div"); R.append(h); drawResults(h, S.src[0], S.src[1], S.docs, o);
+    const h = el("div"); R.append(h); drawResults(h, S.src[0], S.src[1], S.docs, { ...o, onDownload: (d) => downloadFile(S.src[0], S.src[1], d.no, d.data).catch((e) => toast("내려받지 못했어요: " + e.code)) });
     if (S.src[0] === S.week && S.docs.length) {
       R.append(el("p", { class: "flabel" }, "제출 지우기 (잘못 낸 학생)"), el("div", { class: "row wrap" }, S.docs.map((d) => el("button", { class: "btn small ghost", onclick: async () => {
         if (confirm(`${nameOf(S.roster, d.no)}의 제출을 지울까요?`)) await deleteDoc(respRef(S.src[0], S.src[1], d.no)).catch((e) => toast(e.code));
@@ -209,6 +210,11 @@ async function saveRoster(text, msg) {
 }
 
 function toolsTab(R) {
+  const wf = el("div"); R.append(el("p", { class: "flabel" }, "🧱 학생 월드 파일 (1주차부터 계속 다시 올릴 수 있어요)"), wf);
+  getDocs(respCol(1, "mc-file")).then((qs) => {
+    const docs = qs.docs.map((d) => ({ no: d.id, ...d.data() }));
+    drawResults(wf, 1, "mc-file", docs, { roster: S.roster, onDownload: (d) => downloadFile(1, "mc-file", d.no, d.data).catch((e) => toast("내려받지 못했어요: " + e.code)) });
+  }).catch(() => wf.append(el("p", { class: "muted" }, "불러오지 못했어요")));
   R.append(el("p", { class: "flabel" }, "제출 내용 내려받기 (CSV, 사진 제외)"),
     el("div", { class: "row wrap" }, [1, 2, 3, 4].map((w) => el("button", { class: "btn small", onclick: () => exportCsv(w) }, `${w}주차 CSV`))),
     el("p", { class: "flabel" }, "이번 주 진행"),

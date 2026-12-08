@@ -2,6 +2,7 @@
 import { db, doc, getDoc, setDoc, deleteDoc, onSnapshot, serverTimestamp, respRef, respCol, teamRef, accRef, presRef, errMsg } from "./fb.js";
 import { actOf, SURVEY_URL } from "./deck.js";
 import { drawResults } from "./results.js";
+import { fileBox } from "./files.js";
 import { el, toast, safeUrl, safeImg, resizeImage, copyText, lightbox } from "./ui.js";
 
 export const presUrl = (t) => new URL(`p.html?t=${t}`, location.href).href.replace(/index\.html/, "");
@@ -19,7 +20,7 @@ export function renderActivity(host, ctx) {
   host.appendChild(el("h2", { class: "act-title" }, a.title));
   if (a.links) host.appendChild(el("div", { class: "links" }, a.links.map(([t, u]) => el("a", { class: "btn link", href: u, target: "_blank", rel: "noopener" }, t + " ↗"))));
   const box = el("div", { class: "act-body" }); host.appendChild(box);
-  const R = { survey, info, team, quiz, form, account, mylinks, pres, review }[a.type];
+  const R = { survey, info, team, quiz, form, account, mylinks, pres, review, file: (b, _a, c) => fileBox(b, c) }[a.type];
   if (R) { const off = R(box, a, ctx); if (off) subs.push(off); }
   if (a.account && a.type !== "account") account(box, { which: a.account }, ctx);
   return done;

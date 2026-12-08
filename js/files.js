@@ -1,0 +1,63 @@
+// 마인크래프트 월드 파일(.mcworld) 올리기·내려받기
+// Firebase Storage 없이 Firestore 문서 여러 개에 나눠 저장합니다(한 조각 약 700KB).
+import { db, doc, getDoc, setDoc, writeBatch, onSnapshot, serverTimestamp, respRef, errMsg } from "./fb.js";
+import { el, toast } from "./ui.js";
+
+export const WORLD = { w: 1, act: "mc-file" };
+export const MAX_MB = 20;
+const CH = 700000; // base64 글자 수
+const chunkRef = (w, act, no, i) => doc(db, "uploads", `w${w}__${act}`, "u", String(no), "c", String(i));
+export const fmtSize = (b) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)}MB` : `${Math.max(1, Math.round(b / 1024))}KB`);
+const fmtTime = (t) => { try { const d = t.toDate(); return `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`; } catch { return ""; } };
+
+function toB64(buf) {
+  const bytes = new Uint8Array(buf); let s = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+export async function uploadFile(w, act, no, file, onProgress) {
+  if (file.size > MAX_MB * 1048576) throw Object.assign(new Error("big"), { code: "too-big" });
+  const b64 = toB64(await file.arrayBuffer());
+  const n = Math.ceil(b64.length / CH) || 1;
+  for (let i = 0; i < n; i++) {
+    await setDoc(chunkRef(w, act, no, i), { d: b64.slice(i * CH, (i + 1) * CH) });
+    onProgress && onProgress((i + 1) / n);
+  }
+  await setDoc(respRef(w, act, no), { no: String(no), data: { name: file.name.slice(0, 120), size: file.size, chunks: n }, at: serverTimestamp() });
+}
+
+export async function downloadFile(w, act, no, meta) {
+  const parts = [];
+  for (let i = 0; i < meta.chunks; i++) { const s = await getDoc(chunkRef(w, act, no, i)); parts.push(s.exists() ? s.data().d : ""); }
+  const bin = atob(parts.join("")); const u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  const a = el("a", { href: URL.createObjectURL(new Blob([u8], { type: "application/octet-stream" })), download: `${String(no).padStart(2, "0")}번_${meta.name || "world.mcworld"}` });
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  document.body.append(a); a.click(); a.remove();
+}
+
+// 학생용 올리기 칸
+export function fileBox(box, ctx, { w = WORLD.w, act = WORLD.act } = {}) {
+  const status = el("div", { class: "codebox" }, el("span", { class: "muted" }, "불러오는 중…"));
+  const inp = el("input", { type: "file", accept: ".mcworld,.mctemplate,.zip", hidden: true });
+  const bar = el("div", { class: "bt", hidden: true }, el("i", { style: "width:0%" }));
+  const btn = el("button", { class: "btn primary big", onclick: () => inp.click() }, "🧱 월드 파일 고르기");
+  inp.onchange = async () => {
+    const f = inp.files[0]; inp.value = ""; if (!f) return;
+    if (!/\.(mcworld|mctemplate|zip)$/i.test(f.name)) { toast(".mcworld 파일을 골라 주세요"); return; }
+    if (f.size > MAX_MB * 1048576) { toast(`${MAX_MB}MB보다 큰 파일은 올릴 수 없어요`); return; }
+    btn.disabled = true; bar.hidden = false; btn.textContent = "올리는 중…";
+    try { await uploadFile(w, act, ctx.no, f, (p) => (bar.firstChild.style.width = `${Math.round(p * 100)}%`)); toast("월드 파일을 올렸어요"); }
+    catch (e) { console.error(e); toast(e.code === "too-big" ? `${MAX_MB}MB보다 큰 파일은 올릴 수 없어요` : errMsg(e)); }
+    btn.disabled = false; bar.hidden = true; btn.textContent = "🧱 월드 파일 고르기";
+  };
+  box.append(
+    el("ol", { class: "steps" }, el("li", {}, "마인크래프트에서 내 세계 → 관리 → 내보내기로 .mcworld 파일을 저장해요"), el("li", {}, "[월드 파일 고르기]를 눌러 그 파일을 골라요"), el("li", {}, "집에서 더 만든 다음 다시 올려도 돼요. 마지막에 올린 파일이 남아요")),
+    status, btn, bar, inp, el("p", { class: "muted" }, `파일 하나 ${MAX_MB}MB까지 · 선생님만 내려받을 수 있어요`));
+  return onSnapshot(respRef(w, act, ctx.no), (s) => {
+    const d = s.exists() ? s.data() : null;
+    status.replaceChildren(d ? el("span", {}, "✅ 올린 파일: ", el("b", {}, d.data.name), ` (${fmtSize(d.data.size)}) · ${fmtTime(d.at)}`) : el("span", { class: "muted" }, "아직 올린 파일이 없어요"));
+  }, () => {});
+}
+export { fmtTime };

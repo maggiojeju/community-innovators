@@ -1,5 +1,5 @@
 import { anon, onSnapshot, stateRef, sessRef, respCol, rosterRef, teamCol, presCol } from "./fb.js";
-import { loadDeck, actOf, responds } from "./deck.js";
+import { loadDeck, actOf, responds, srcOf } from "./deck.js";
 import { SlideView } from "./slide-view.js";
 import { drawResults, drawParticipation, drawTeams } from "./results.js";
 import { $, el, teamColor } from "./ui.js";
@@ -34,7 +34,7 @@ function follow() {
   S.sv.show(S.deck.css, slide, S.sess.step || 0);
   $("#bpos").textContent = `${S.week}주차 · ${cur + 1} / ${list.length}`;
   const a = actOf(S.week, slide.id);
-  const src = a && a.type === "review" ? a.from : responds(S.week, slide.id) ? [S.week, slide.id] : null;
+  const src = srcOf(S.week, slide.id);
   const key = `${S.week}|${slide.id}`;
   if (key !== S.key) {
     S.key = key; S.unsub(); S.docs = []; S.src = src;
