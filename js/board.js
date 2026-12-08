@@ -1,5 +1,5 @@
 import { anon, onSnapshot, stateRef, sessRef, respCol, rosterRef, teamCol, presCol } from "./fb.js";
-import { loadDeck, actOf, responds, srcOf } from "./deck.js";
+import { loadDeck, actOf, responds, srcOf, syncSess } from "./deck.js";
 import { SlideView } from "./slide-view.js";
 import { drawResults, drawParticipation, drawTeams } from "./results.js";
 import { $, el, teamColor } from "./ui.js";
@@ -16,7 +16,7 @@ async function main() {
     const bv = st.boardView;
     if (bv && bv.t !== S.tmode) { S.tmode = bv.t; S.mode = bv.mode || "auto"; }
     const w = Number(st.week) || 1;
-    if (w !== S.week || !S.on) { S.week = w; S.on = true; S.unsess(); S.unsess = onSnapshot(sessRef(w), (x) => { S.sess = x.exists() ? x.data() : { current: 0 }; follow(); }); }
+    if (w !== S.week || !S.on) { S.week = w; S.on = true; S.unsess(); S.unsess = onSnapshot(sessRef(w), (x) => { const raw = x.exists() ? x.data() : { current: 0 }; const sy = syncSess(raw, S.deck ? S.deck.weeks[S.week] || [] : []); if (!sy) return; S.sess = sy; follow(); }); }
     draw();
   });
   onSnapshot(rosterRef(), (s) => { S.roster = s.exists() ? s.data().list || [] : []; draw(); }, () => {});

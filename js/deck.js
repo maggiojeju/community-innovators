@@ -15,6 +15,7 @@ export const ROLES = ["① 월드 지기", "② 마을 건축가", "③ 발명 �
 export const ACTS = {
   1: {
     "survey-pre": { type: "survey", title: "사전 설문", kind: "사전" },
+    "preview": { type: "info", title: "예시 영상", text: "무엇을 지었는지, 어떤 말로 소개하는지 보면서 찾아요.", links: [["예시 영상 열기 (YouTube)", "https://youtu.be/g5T8LblWCRg"]] },
     "app-open": { type: "info", title: "웹앱에 들어왔어요", text: "오른쪽 위에 내 이름이 보이면 성공! 수업 내내 이 화면에서 활동을 제출해요. 다른 친구가 같은 기기를 쓰기 전에는 [나가기]를 눌러요." },
     "pres-flow": { type: "info", title: "발표문이 쌓여요", text: "매주 제출한 글과 사진이 모둠 발표문으로 모여요. 위쪽 [우리 모둠 발표문] 버튼으로 언제든 볼 수 있어요.", pres: true },
     "mission": { type: "team", title: "내 모둠 고르기" },
@@ -134,3 +135,19 @@ export async function loadDeck() {
 
 // 결과를 읽을 칸: 다시보기·파일은 고정 칸(from), 나머지는 그 슬라이드 칸
 export const srcOf = (w, id) => { const a = actOf(w, id); return a && a.from ? a.from : responds(w, id) ? [w, id] : null; };
+
+// 슬라이드 번호 대신 id(cid·fromId)로 맞춰요: 기기마다 받은 슬라이드 목록이 달라도 같은 장을 보여요.
+// 이 기기 목록에 없는 id면 목록이 옛것이라 새로고침해요.
+export function syncSess(sess, list) {
+  const s = { ...sess };
+  if (!list.length) return s;
+  const find = (id) => list.findIndex((x) => x.id === id);
+  if (s.cid) { const i = find(s.cid); if (i < 0) return reloadOnce(); s.current = i; }
+  if (s.fromId) { const i = find(s.fromId); if (i >= 0) s.from = i; }
+  return s;
+}
+function reloadOnce() {
+  const k = "ci-reload", t = Number(sessionStorage.getItem(k) || 0);
+  if (Date.now() - t > 30000) { sessionStorage.setItem(k, String(Date.now())); location.reload(); }
+  return null;
+}

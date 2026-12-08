@@ -1,5 +1,5 @@
 import { auth, anon, getDoc, setDoc, deleteDoc, onSnapshot, serverTimestamp, signOut, stateRef, sessRef, rosterRef, teamCol, teamRef, accRef, studentRef, memberRef, respCol, errMsg } from "./fb.js";
-import { loadDeck, ACTS } from "./deck.js";
+import { loadDeck, ACTS, syncSess } from "./deck.js";
 import { SlideView } from "./slide-view.js";
 import { renderActivity, presUrl } from "./acts.js";
 import { el, $, toast, maskName, nameKey, copyText } from "./ui.js";
@@ -91,7 +91,9 @@ function start(no, name) {
 function subSession() {
   S.unsess(); S.sessOn = true; S.follow = true;
   S.unsess = onSnapshot(sessRef(S.week), (s) => {
-    S.sess = s.exists() ? s.data() : { current: 0, step: 0 };
+    const raw = s.exists() ? s.data() : { current: 0, step: 0 };
+    const synced = syncSess(raw, slides()); if (!synced) return;
+    S.sess = synced;
     const cur = Math.min(S.sess.current || 0, slides().length - 1);
     if (S.follow || S.view > cur || S.view < lo()) S.view = cur;
     render();

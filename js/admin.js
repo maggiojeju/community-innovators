@@ -60,7 +60,7 @@ async function subSess() {
 }
 
 const setSess = (d) => setDoc(sessRef(S.week), d, { merge: true }).catch((e) => toast("저장 실패: " + e.code));
-function goto(i, step = 0) { if (i >= 0 && i < slides().length) setSess({ current: i, step }); }
+function goto(i, step = 0) { if (i >= 0 && i < slides().length) setSess({ current: i, cid: slides()[i].id, step }); }
 function next() { const s = curSlide(), st = S.sess.step || 0; if (s && st < s.steps) setSess({ step: st + 1 }); else goto(cur() + 1, 0); }
 function prev() { const st = S.sess.step || 0; if (st > 0) setSess({ step: st - 1 }); else if (cur() > 0) goto(cur() - 1, slides()[cur() - 1].steps); }
 
@@ -90,10 +90,10 @@ function drawAll() {
   const live = !!S.sess.live, from = Math.min(Number(S.sess.from) || 0, c);
   $("#livectrl").replaceChildren(...(live
     ? [el("span", { class: "chip live-on" }, `🟢 학생 화면 열림 · ${from + 1}번부터`),
-       el("button", { class: "btn small", onclick: () => setSess({ from: c }) }, `여기(${c + 1}번)부터 다시 열기`),
+       el("button", { class: "btn small", onclick: () => setSess({ from: c, fromId: slide.id }) }, `여기(${c + 1}번)부터 다시 열기`),
        el("button", { class: "btn small warn", onclick: () => setSess({ live: false }) }, "🔒 학생 화면 닫기")]
     : [el("span", { class: "chip live-off" }, "🔒 학생 화면 닫힘 · 학생은 기다림 화면"),
-       el("button", { class: "btn primary", onclick: () => setSess({ live: true, from: c }) }, `▶ 지금 슬라이드(${c + 1}번)부터 학생에게 열기`)]));
+       el("button", { class: "btn primary", onclick: () => setSess({ live: true, from: c, fromId: slide.id, current: c, cid: slide.id }) }, `▶ 지금 슬라이드(${c + 1}번)부터 학생에게 열기`)]));
   const a = actOf(S.week, slide.id), id = slide.id;
   const ac = $("#actctrl"); ac.replaceChildren();
   if (a) {
