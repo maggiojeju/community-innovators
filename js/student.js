@@ -91,12 +91,15 @@ function subSession() {
   S.unsess = onSnapshot(sessRef(S.week), (s) => {
     S.sess = s.exists() ? s.data() : { current: 0, step: 0 };
     const cur = Math.min(S.sess.current || 0, slides().length - 1);
-    if (S.follow || S.view > cur) S.view = cur;
+    if (S.follow || S.view > cur || S.view < lo()) S.view = cur;
     render();
   }, (e) => { console.error(e); toast("연결이 끊겼어요. 새로고침해 주세요"); });
 }
 
 const slides = () => S.deck.weeks[S.week] || [];
+// 강사가 연 범위: live일 때 from ~ current 슬라이드만 볼 수 있어요
+const live = () => !!S.sess.live;
+const lo = () => Math.min(Number(S.sess.from) || 0, S.sess.current || 0);
 const myTeam = () => { const t = S.teamMap[S.no]; return t >= 1 && t <= S.nTeams ? t : null; };
 
 function drawTeamSel() {
@@ -108,7 +111,8 @@ function drawTeamSel() {
 
 function go(i) {
   const cur = S.sess.current || 0;
-  if (i < 0 || i > cur) { if (i > cur) toast("선생님보다 앞서 갈 수 없어요"); return; }
+  if (!live()) return;
+  if (i < lo() || i > cur) { toast(i > cur ? "선생님보다 앞서 갈 수 없어요" : "선생님이 연 곳부터 볼 수 있어요"); return; }
   S.view = i; S.follow = i === cur;
   render();
 }
@@ -116,13 +120,18 @@ function go(i) {
 function render() {
   if (!S.deck || !S.sv) return;
   const list = slides(); if (!list.length) return;
+  $("#wk").textContent = `${S.week}주차`;
+  const isLive = live();
+  $("#wait").hidden = isLive; $("#main").hidden = !isLive;
+  $("#prev").hidden = $("#next").hidden = $("#pos").hidden = !isLive;
+  if (!isLive) { $("#now").hidden = true; $("#behind").hidden = true; if (S.actKey !== "wait") { S.actKey = "wait"; S.cleanup(); S.cleanup = () => {}; $("#act").replaceChildren(); } return; }
   const cur = Math.min(S.sess.current || 0, list.length - 1), slide = list[S.view] || list[0];
   S.sv.show(S.deck.css, slide, S.view === cur ? (S.sess.step || 0) : null);
   $("#wk").textContent = `${S.week}주차`;
-  $("#prev").disabled = S.view <= 0;
+  $("#prev").disabled = S.view <= lo();
   $("#next").disabled = S.view >= cur;
   $("#now").hidden = S.view === cur;
-  $("#pos").textContent = `${S.view + 1} / ${cur + 1}`;
+  $("#pos").textContent = `${S.view - lo() + 1} / ${cur - lo() + 1}`;
   $("#behind").hidden = S.view === cur;
   const id = slide.id, sess = S.sess;
   const open = !(sess.closed || {})[id], rev = !!(sess.reveal || {})[id];

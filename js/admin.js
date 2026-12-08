@@ -69,7 +69,7 @@ function drawAll() {
   const list = slides(), c = cur(), slide = curSlide();
   // 주차
   $("#weeks").replaceChildren(...[1, 2, 3, 4].map((w) => el("button", { class: "btn small" + (w === S.week ? " on" : ""), onclick: () => {
-    if (w !== S.week && confirm(`${w}주차로 바꿀까요? 학생 화면과 보드도 ${w}주차로 바뀝니다.`)) setDoc(stateRef(), { week: w }, { merge: true });
+    if (w !== S.week && confirm(`${w}주차로 바꿀까요? 학생 화면과 보드도 ${w}주차로 바뀝니다.\n${S.week}주차 학생 화면은 닫히고, ${w}주차는 [학생에게 열기]를 눌러야 열려요.`)) { setSess({ live: false }); setDoc(stateRef(), { week: w }, { merge: true }); }
   } }, `${w}주차`)));
   // 슬라이드 목록
   $("#slist").replaceChildren(...list.map((s, i) => {
@@ -86,6 +86,14 @@ function drawAll() {
     el("button", { class: "btn", onclick: () => goto(0) }, "⏮ 표지"),
     el("button", { class: "btn", onclick: prev }, "◀ 이전"),
     el("button", { class: "btn primary", onclick: next }, slide.steps && (S.sess.step || 0) < slide.steps ? `다음 조각 ▶ (${S.sess.step || 0}/${slide.steps})` : "다음 ▶"));
+  // 학생 화면 열기/닫기: 열면 학생은 '여기부터' 슬라이드부터 강사가 있는 곳까지만 볼 수 있어요
+  const live = !!S.sess.live, from = Math.min(Number(S.sess.from) || 0, c);
+  $("#livectrl").replaceChildren(...(live
+    ? [el("span", { class: "chip live-on" }, `🟢 학생 화면 열림 · ${from + 1}번부터`),
+       el("button", { class: "btn small", onclick: () => setSess({ from: c }) }, `여기(${c + 1}번)부터 다시 열기`),
+       el("button", { class: "btn small warn", onclick: () => setSess({ live: false }) }, "🔒 학생 화면 닫기")]
+    : [el("span", { class: "chip live-off" }, "🔒 학생 화면 닫힘 · 학생은 기다림 화면"),
+       el("button", { class: "btn primary", onclick: () => setSess({ live: true, from: c }) }, `▶ 지금 슬라이드(${c + 1}번)부터 학생에게 열기`)]));
   const a = actOf(S.week, slide.id), id = slide.id;
   const ac = $("#actctrl"); ac.replaceChildren();
   if (a) {

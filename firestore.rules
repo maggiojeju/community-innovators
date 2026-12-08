@@ -18,7 +18,14 @@ service cloud.firestore {
       return exists(p) ? string(get(p).data.t) : '';
     }
     // act 형식: "w1__mapping"
+    // 수업 중 활동: 강사가 학생 화면을 열었고(live) 그 활동을 닫지 않았을 때만
     function isOpen(act) {
+      let parts = act.split('__');
+      let s = get(/databases/$(database)/documents/sessions/$(parts[0])).data;
+      return s.get('live', false) == true && !(parts[1] in s.get('closed', {}));
+    }
+    // 월드 파일은 집에서도 올리니 live와 상관없이, 닫지만 않았으면
+    function notClosed(act) {
       let parts = act.split('__');
       let s = get(/databases/$(database)/documents/sessions/$(parts[0])).data;
       return !(parts[1] in s.get('closed', {}));
@@ -57,7 +64,8 @@ service cloud.firestore {
     }
     match /resp/{act}/u/{no} {
       allow read: if signed();
-      allow create, update: if isTeacher() || (isMember() && myNo() == no && isOpen(act)
+      allow create, update: if isTeacher() || (isMember() && myNo() == no
+        && (isOpen(act) || (act == 'w1__mc-file' && notClosed(act)))
         && request.resource.data.no == no
         && request.resource.data.keys().hasOnly(['no', 'data', 'at']));
       allow delete: if isTeacher() || (isMember() && myNo() == no && isOpen(act));
@@ -65,7 +73,7 @@ service cloud.firestore {
     // 마인크래프트 월드 파일 조각: 그 학생과 강사만 읽고, 학생은 자기 번호에만 써요.
     match /uploads/{act}/u/{no}/c/{i} {
       allow read: if isTeacher() || (isMember() && myNo() == no);
-      allow write: if isTeacher() || (isMember() && myNo() == no && isOpen(act)
+      allow write: if isTeacher() || (isMember() && myNo() == no && notClosed(act)
         && request.resource.data.keys().hasOnly(['d']) && request.resource.data.d is string);
     }
     // 모둠 발표문: 같은 모둠 학생 누구나 고칠 수 있어요. 공유 링크로는 읽기만.
