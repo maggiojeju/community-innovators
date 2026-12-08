@@ -142,12 +142,12 @@ export function syncSess(sess, list) {
   const s = { ...sess };
   if (!list.length) return s;
   const find = (id) => list.findIndex((x) => x.id === id);
-  if (s.cid) { const i = find(s.cid); if (i < 0) return reloadOnce(); s.current = i; }
+  if (s.cid) { const i = find(s.cid); if (i >= 0) s.current = i; else if (reloadOnce()) return null; } // 방금 새로고침했으면 번호로 맞춰요
   if (s.fromId) { const i = find(s.fromId); if (i >= 0) s.from = i; }
   return s;
 }
 function reloadOnce() {
   const k = "ci-reload", t = Number(sessionStorage.getItem(k) || 0);
-  if (Date.now() - t > 30000) { sessionStorage.setItem(k, String(Date.now())); location.reload(); }
-  return null;
+  if (Date.now() - t > 30000) { sessionStorage.setItem(k, String(Date.now())); location.reload(); return true; }
+  return false;
 }

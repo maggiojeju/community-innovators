@@ -2,6 +2,7 @@
 import { db, doc, getDoc, setDoc, deleteDoc, onSnapshot, serverTimestamp, respRef, respCol, teamRef, accRef, presRef, errMsg } from "./fb.js";
 import { actOf, SURVEY_URL } from "./deck.js";
 import { drawResults } from "./results.js";
+import { watchMembers, saveMembers } from "./members.js";
 import { fileBox } from "./files.js";
 import { el, toast, safeUrl, safeImg, resizeImage, copyText, lightbox } from "./ui.js";
 
@@ -68,7 +69,29 @@ function team(box, a, ctx) {
     } }, `${t}모둠`));
   }
   box.append(g);
-  if (cur) box.append(el("p", { class: "muted" }, `지금 내 모둠: ${cur}모둠`));
+  if (!cur) return;
+  box.append(el("p", { class: "muted" }, `지금 내 모둠: ${cur}모둠`));
+  return membersBox(box, ctx.w, ctx.no, cur);
+}
+
+// 모둠원 이름 쓰기 칸 (모둠 고르기 슬라이드, 내 이름 창에서 써요)
+export function membersBox(box, w, no, cur) {
+  // 모둠원 이름 쓰기 (모둠 친구 누구든 고칠 수 있어요)
+  const inp = el("input", { type: "text", maxlength: "120", placeholder: "예) 지원, 민규, 서연, 하준" });
+  const shown = el("p", { class: "muted" });
+  const btn = el("button", { class: "btn primary", onclick: async () => {
+    const v = inp.value.trim(); if (!v) { toast("모둠원 이름을 써 주세요"); return; }
+    btn.disabled = true;
+    try { await saveMembers(w, no, cur, v); toast("모둠원 이름을 저장했어요"); } catch (e) { toast(errMsg(e)); }
+    btn.disabled = false;
+  } }, "저장");
+  box.append(el("p", { class: "flabel" }, `${cur}모둠 모둠원 이름`), el("div", { class: "row" }, inp, btn), shown);
+  let touched = false; inp.oninput = () => (touched = true);
+  return watchMembers((m) => {
+    const v = m[cur] || "";
+    shown.textContent = v ? `지금 저장된 이름: ${v}` : "아직 아무도 쓰지 않았어요. 한 명이 대표로 써도 돼요.";
+    if (!touched) inp.value = v;
+  });
 }
 
 function quiz(box, a, ctx) {

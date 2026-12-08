@@ -1,3 +1,4 @@
+import { loadMembers } from "./members.js";
 import { db, auth, googleLogin, onAuthStateChanged, signOut, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, onSnapshot, collection, writeBatch, serverTimestamp,
   stateRef, sessRef, rosterRef, teamCol, teamRef, accRef, studentRef, presCol, respCol, respRef } from "./fb.js";
 import { loadDeck, actOf, responds, srcOf, ACTS } from "./deck.js";
@@ -166,6 +167,8 @@ function teamsTab(R) {
       if (!confirm("모든 학생의 모둠을 비울까요?")) return;
       const b = writeBatch(db); S.roster.forEach((r) => b.delete(teamRef(r.no))); await b.commit();
     } }, "모두 미정으로")));
+  const mb = el("div"); R.append(el("p", { class: "flabel" }, "학생이 쓴 모둠원 이름"), mb);
+  loadMembers().then((m) => { mb.replaceChildren(...Array.from({ length: S.nTeams }, (_, i) => el("div", { class: "trow", style: `border-left:6px solid ${teamColor(i + 1)}` }, el("b", {}, `${i + 1}모둠`), el("span", {}, m[i + 1] || "—")))); }).catch(() => {});
   const h = el("div"); R.append(el("p", { class: "flabel" }, "미리 보기"), h); drawTeams(h, S.roster, S.teamMap, S.nTeams);
 }
 

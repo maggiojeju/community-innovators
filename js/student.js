@@ -1,7 +1,7 @@
 import { auth, anon, getDoc, setDoc, deleteDoc, onSnapshot, serverTimestamp, signOut, stateRef, sessRef, rosterRef, teamCol, teamRef, accRef, studentRef, memberRef, respCol, errMsg } from "./fb.js";
 import { loadDeck, ACTS, syncSess } from "./deck.js";
 import { SlideView } from "./slide-view.js";
-import { renderActivity, presUrl } from "./acts.js";
+import { renderActivity, presUrl, membersBox } from "./acts.js";
 import { el, $, toast, maskName, nameKey, copyText } from "./ui.js";
 import { fileBox } from "./files.js";
 import { drawResults } from "./results.js";
@@ -61,7 +61,7 @@ function start(no, name) {
   $("#out").onclick = () => { if (confirm("나갈까요? 다음 친구가 자기 이름으로 들어올 수 있어요.")) leave(); };
   $("#myteam").onchange = async (e) => {
     const t = Number(e.target.value); if (!t) return;
-    try { await setDoc(teamRef(no), { t, at: serverTimestamp() }); toast(`${t}모둠으로 정했어요`); } catch (er) { toast(errMsg(er)); }
+    try { await setDoc(teamRef(no), { t, at: serverTimestamp() }); toast(`${t}모둠으로 정했어요`); openMembers(t); } catch (er) { toast(errMsg(er)); }
   };
   S.sv = new SlideView($("#slide"));
   onSnapshot(stateRef(), (s) => {
@@ -183,6 +183,16 @@ function openWorld() {
   d.onclick = (e) => { if (e.target === d) { off(); d.hidden = true; } };
 }
 
+// 모둠을 고르면 바로 모둠원 이름을 쓸 수 있게
+function openMembers(t) {
+  const d = $("#drawer"); const card = el("div", { class: "drawer-card" }, el("h2", {}, `👥 ${t}모둠 모둠원`));
+  const off = membersBox(card, S.week, S.no, t) || (() => {});
+  const close = () => { off(); d.hidden = true; };
+  card.append(el("button", { class: "btn", onclick: close }, "닫기"));
+  d.replaceChildren(card); d.hidden = false;
+  d.onclick = (e) => { if (e.target === d) close(); };
+}
+
 function openDrawer() {
   const d = $("#drawer"), a = S.acc || {};
   const row = (label, v, what) => el("div", { class: "codebox" }, el("span", { class: "muted" }, label), el("b", { class: "code small" }, v || "—"), v ? el("button", { class: "btn", onclick: () => copyText(v, `${what}을(를) 복사했어요`) }, "복사") : null);
@@ -191,6 +201,7 @@ function openDrawer() {
     el("p", { class: "flabel" }, "학생코드 (설문용)"), a.code ? el("button", { class: "btn", onclick: () => copyText(a.code, "학생코드를 복사했어요") }, "📋 내 학생코드 복사하기") : el("p", { class: "muted" }, "—"),
     el("p", { class: "flabel" }, "키즐링 계정"), row("아이디", a.kz_id, "아이디"), row("비밀번호", a.kz_pw, "비밀번호"),
     a.mc_id ? [el("p", { class: "flabel" }, "마인크래프트 계정"), row("아이디", a.mc_id, "아이디"), row("비밀번호", a.mc_pw, "비밀번호")] : null,
+    myTeam() ? el("button", { class: "btn", onclick: () => openMembers(myTeam()) }, `👥 ${myTeam()}모둠 모둠원 이름 쓰기`) : null,
     el("button", { class: "btn primary", onclick: () => (d.hidden = true) }, "닫기")));
   d.hidden = false;
   d.onclick = (e) => { if (e.target === d) d.hidden = true; };

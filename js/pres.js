@@ -1,4 +1,5 @@
 // 모둠 발표문: 1~4주차에 모둠원이 낸 내용을 모아 발표 화면으로 만듭니다.
+import { loadMembers } from "./members.js";
 import { getDoc, getDocs, rosterRef, teamCol, presRef, respCol } from "./fb.js";
 import { ACTS, ROLES } from "./deck.js";
 import { el, safeUrl, safeImg } from "./ui.js";
@@ -19,6 +20,7 @@ export async function loadPres(t) {
     catch { R[k] = []; }
   }));
   const p = ps.exists() ? ps.data() : {};
+  const written = ((await loadMembers())[t] || "").split(/[,，、\s]+/).map((x) => x.trim()).filter(Boolean); // 학생이 쓴 모둠원 이름
   const imgs = (list, key = "img") => list.flatMap((x) => (Array.isArray(x[key]) ? x[key] : [])).map(safeImg).filter(Boolean);
   const roleOf = {}; R.roles.forEach((r) => (roleOf[r.no] = ROLES[r.role] || ""));
   const notes = R.mapping.flatMap((m) => (m.items || []).map((it) => ({ ...it, img: (it.img || []).map(safeImg).filter(Boolean) })));
@@ -30,7 +32,7 @@ export async function loadPres(t) {
     .concat(imgs(R.record).map((src) => ({ src, label: "기록 사진" })));
   return {
     t,
-    members: nos.map((no) => ({ no, name: nameOf(roster, no), role: roleOf[no] || "" })),
+    members: written.length ? written.map((name) => ({ name, role: "" })) : nos.map((no) => ({ no, name: nameOf(roster, no), role: roleOf[no] || "" })),
     title: p.title || names[0] || `${t}모둠 발명품`,
     intro: p.intro || "",
     icon: imgs(R.autodraw)[0] || null,
