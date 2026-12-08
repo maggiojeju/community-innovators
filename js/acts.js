@@ -184,7 +184,7 @@ function form(box, a, ctx) {
   box.append(formWrap, res);
   const drawForm = () => {
     formWrap.replaceChildren(closedNote(ctx) || "");
-    if (!ctx.team() && a.pres) formWrap.append(el("p", { class: "warn" }, "먼저 위쪽에서 내 모둠을 골라요. 모둠 발표문에 들어가요."));
+    if (!ctx.team() && a.pres) formWrap.append(el("p", { class: "muted" }, "모둠을 정하면 내 제출이 모둠 발표문에 저절로 들어가요."));
     const base = a.multi ? {} : (cur || {});
     const f = el("form", { class: "aform" }, a.fields.map((fd) => fieldInput(fd, base[fd.id])));
     const msg = el("p", { class: "msg" });

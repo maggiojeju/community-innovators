@@ -18,8 +18,6 @@ export const ACTS = {
     "preview": { type: "info", title: "예시 영상", text: "무엇을 지었는지, 어떤 말로 소개하는지 보면서 찾아요.", links: [["예시 영상 열기 (YouTube)", "https://youtu.be/g5T8LblWCRg"]] },
     "app-open": { type: "info", title: "웹앱에 들어왔어요", text: "오른쪽 위에 내 이름이 보이면 성공! 수업 내내 이 화면에서 활동을 제출해요. 다른 친구가 같은 기기를 쓰기 전에는 [나가기]를 눌러요." },
     "pres-flow": { type: "info", title: "발표문이 쌓여요", text: "매주 제출한 글과 사진이 모둠 발표문으로 모여요. 위쪽 [우리 모둠 발표문] 버튼으로 언제든 볼 수 있어요.", pres: true },
-    "mission": { type: "team", title: "내 모둠 고르기" },
-    "d1": { type: "team", title: "내 모둠 고르기" },
     "quiz": { type: "quiz", title: "발견일까, 발명일까?", items: [
       { q: "토성의 고리를 찾았다", opts: ["발견", "발명"], answer: 0 },
       { q: "지우개 달린 연필", opts: ["발견", "발명"], answer: 1 },
@@ -40,6 +38,7 @@ export const ACTS = {
     "tm-share": { type: "form", title: "내 AI 모델 링크", pres: "AI", links: [["Teachable Machine 열기", "https://teachablemachine.withgoogle.com/train/image"]], fields: [
       { k: "url", id: "url", label: "공유 가능한 링크 붙여넣기", ph: "https://teachablemachine.withgoogle.com/models/...", must: "teachablemachine.withgoogle.com/models/", req: true },
       { k: "text", id: "what", label: "무엇과 무엇을 구별하나요?", ph: "예: 우산 펼침 / 접힘", req: true }] },
+    "team-make": { type: "team", title: "내 모둠 고르기" },
     "w1-mc-login-1": { type: "account", title: "마인크래프트 계정", which: "mc" },
     "mc-upload": { type: "file", title: "내 월드 파일 올리기", from: [1, "mc-file"] },
     "wrap-2": { type: "quiz", title: "1주차 마무리 퀴즈", items: [
