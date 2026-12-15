@@ -189,8 +189,10 @@ function openSee() {
 }
 
 function openWorld() {
-  const d = $("#drawer"); const card = el("div", { class: "drawer-card" }, el("h2", {}, "🧱 내 월드 파일 올리기"));
-  const off = fileBox(card, { no: S.no });
+  // 주차마다 따로 저장해요 (2주차에 올려도 1주차 파일은 남아요). 3·4주차는 2주차 칸에 이어서 올려요.
+  const w = Math.min(2, Math.max(1, S.week || 1));
+  const d = $("#drawer"); const card = el("div", { class: "drawer-card" }, el("h2", {}, `🧱 ${w}주차 월드 파일 올리기`));
+  const off = fileBox(card, { no: S.no }, { w, act: "mc-file" });
   card.append(el("button", { class: "btn", onclick: () => { off(); d.hidden = true; } }, "닫기"));
   d.replaceChildren(card); d.hidden = false;
   d.onclick = (e) => { if (e.target === d) { off(); d.hidden = true; } };

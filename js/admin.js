@@ -304,11 +304,13 @@ async function saveRoster(text, msg) {
 }
 
 function toolsTab(R) {
-  const wf = el("div"); R.append(el("p", { class: "flabel" }, "🧱 학생 월드 파일 (1주차부터 계속 다시 올릴 수 있어요)"), wf);
-  getDocs(respCol(1, "mc-file")).then((qs) => {
-    const docs = qs.docs.map((d) => ({ no: d.id, ...d.data() }));
-    drawResults(wf, 1, "mc-file", docs, { roster: S.roster, showTest: true, onDownload: (d) => downloadFile(1, "mc-file", d.no, d.data).catch((e) => toast("내려받지 못했어요: " + e.code)) });
-  }).catch(() => wf.append(el("p", { class: "muted" }, "불러오지 못했어요")));
+  for (const w of [2, 1]) {
+    const wf = el("div"); R.append(el("p", { class: "flabel" }, `🧱 ${w}주차 학생 월드 파일` + (w === 1 ? " (연습 월드)" : " (3·4주차에도 이 칸에 다시 올려요)")), wf);
+    getDocs(respCol(w, "mc-file")).then((qs) => {
+      const docs = qs.docs.map((d) => ({ no: d.id, ...d.data() }));
+      drawResults(wf, w, "mc-file", docs, { roster: S.roster, showTest: true, onDownload: (d) => downloadFile(w, "mc-file", d.no, d.data).catch((e) => toast("내려받지 못했어요: " + e.code)) });
+    }).catch(() => wf.append(el("p", { class: "muted" }, "불러오지 못했어요")));
+  }
   R.append(el("p", { class: "flabel" }, "제출 내용 내려받기 (CSV, 사진 제외)"),
     el("div", { class: "row wrap" }, [1, 2, 3, 4].map((w) => el("button", { class: "btn small", onclick: () => exportCsv(w) }, `${w}주차 CSV`))),
     el("p", { class: "flabel" }, "이번 주 진행"),

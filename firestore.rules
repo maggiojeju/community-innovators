@@ -65,7 +65,7 @@ service cloud.firestore {
     match /resp/{act}/u/{no} {
       allow read: if signed();
       allow create, update: if isTeacher() || (isMember() && myNo() == no
-        && (isOpen(act) || (act == 'w1__mc-file' && notClosed(act)))
+        && (isOpen(act) || (act.matches('w[1-4]__mc-file') && notClosed(act)))
         && request.resource.data.no == no
         && request.resource.data.keys().hasOnly(['no', 'data', 'at']));
       allow delete: if isTeacher() || (isMember() && myNo() == no && isOpen(act));

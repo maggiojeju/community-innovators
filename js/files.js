@@ -40,7 +40,7 @@ export async function downloadFile(w, act, no, meta) {
 // 학생용 올리기 칸
 export function fileBox(box, ctx, { w = WORLD.w, act = WORLD.act } = {}) {
   const status = el("div", { class: "codebox" }, el("span", { class: "muted" }, "불러오는 중…"));
-  const inp = el("input", { type: "file", accept: ".mcworld,.mctemplate,.zip", hidden: true });
+  const inp = el("input", { type: "file", hidden: true }); // 태블릿(iPad)은 accept에 .mcworld를 넣으면 파일이 흐리게 막혀서 고른 뒤 이름으로 확인해요
   const bar = el("div", { class: "bt", hidden: true }, el("i", { style: "width:0%" }));
   const btn = el("button", { class: "btn primary big", onclick: () => inp.click() }, "🧱 월드 파일 고르기");
   inp.onchange = async () => {

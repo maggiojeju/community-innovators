@@ -68,6 +68,7 @@ export const ACTS = {
       { k: "text", id: "s3", label: "③ ~된다", ph: "바닥 불빛이 초록으로 켜진다", req: true },
       { k: "imgs", id: "img", label: "도안 사진 (겉모습 · 속 보기)", n: 2 }] },
     "mc-login-1": { type: "account", title: "마인크래프트 계정", which: "mc" },
+    "mc-upload-2": { type: "file", title: "2주차 월드 파일 올리기", from: [2, "mc-file"] },
     "wrap-4": { type: "quiz", title: "2주차 마무리 퀴즈", items: [
       { q: "Q2. KIPRIS에서 '바닥 * 신호등'의 * 는?", opts: ["두 낱말이 모두 들어간 특허만 (그리고)", "둘 중 하나만 있어도 (또는)", "그 낱말은 빼고"], answer: 0 },
       { q: "Q4. 함께 쓰는 기기에서 로그인할 때 고르는 버튼은?", opts: ["Yes", "No, this app only"], answer: 1 }] }

@@ -49,7 +49,7 @@ export function renderActivity(host, ctx) {
   const links = [...(a.links || []), ...(a.revealLinks && ctx.revealed && ctx.revealed() ? a.revealLinks : [])];
   if (links.length) host.appendChild(el("div", { class: "links" }, links.map(([t, u]) => el("a", { class: "btn link", href: u, target: "_blank", rel: "noopener" }, t + " ↗"))));
   const box = el("div", { class: "act-body" }); host.appendChild(box);
-  const R = { survey, info, team, quiz, form, account, mylinks, pres, review, file: (b, _a, c) => fileBox(b, c) }[a.type];
+  const R = { survey, info, team, quiz, form, account, mylinks, pres, review, file: (b, a2, c) => fileBox(b, c, a2.from ? { w: a2.from[0], act: a2.from[1] } : {}) }[a.type];
   if (R) { const off = R(box, a, ctx); if (off) subs.push(off); }
   if (a.account && a.type !== "account") account(box, { which: a.account }, ctx);
   if (a.hints && ctx.no) hintBox(box, ctx); // 발문 질문 카드
