@@ -186,6 +186,7 @@ function rosterTab(R) {
   const ta = el("textarea", { rows: 10, class: "mono", placeholder: "홍*동\tABC123\t아이디@kizling.com\t비밀번호" });
   const msg = el("p", { class: "msg" });
   R.append(ta, el("div", { class: "row" }, el("button", { class: "btn primary", onclick: () => saveRoster(ta.value, msg) }, "명단 저장 (기존 명단 바꾸기)")), msg);
+  R.append(addOneBox());
   const nReal = S.roster.filter((r) => !r.test).length, hasTest = S.roster.some((r) => r.test);
   const cur = el("div"); R.append(el("p", { class: "flabel" }, `지금 명단 ${nReal}명` + (hasTest ? " + 테스트 자리" : "")),
     el("div", { class: "row wrap" }, hasTest ? el("span", { class: "muted" }, "🧪 테스트 자리: 학생 화면에서 이름에 '테스트'를 넣으면 들어가요 (99번, 집계에서 빠져요)") : el("button", { class: "btn small", onclick: addTestSlot }, "🧪 테스트 학생 자리 만들기")), cur);
@@ -195,6 +196,42 @@ function rosterTab(R) {
     S.roster.forEach((r) => { const a = acc[r.no] || {}; tb.append(el("tr", {}, [r.no, r.name, a.code ? "있음 ✓" : "", a.kz_id || "", a.mc_id || ""].map((v) => el("td", {}, String(v))))); });
     cur.append(tb);
   }).catch(() => {});
+}
+
+// 학생 한 명만 더하기: 기존 명단은 그대로 두고 한 줄을 덧붙여요
+function addOneBox() {
+  const real = S.roster.filter((r) => !r.test);
+  const next = real.reduce((m, r) => Math.max(m, Number(r.no) || 0), 0) + 1;
+  const no = el("input", { type: "number", min: 1, max: 98, value: next, style: "width:5em" });
+  const line = el("input", { class: "mono", style: "flex:1;min-width:16em", placeholder: "이름 [Tab] 학생코드 [Tab] 키즐링 아이디 [Tab] 키즐링 비밀번호 [Tab] 마크 아이디 [Tab] 마크 비밀번호" });
+  const msg = el("p", { class: "msg" });
+  const go = () => addOne(Number(no.value), line.value, msg, () => { line.value = ""; });
+  return el("div", { style: "border:2px dashed var(--line);border-radius:14px;padding:12px;margin:10px 0;display:flex;flex-direction:column;gap:6px" },
+    el("p", { class: "flabel" }, "➕ 학생 한 명 추가 (기존 명단은 그대로)"),
+    el("div", { class: "row wrap" }, el("span", { class: "muted" }, "번호"), no, line, el("button", { class: "btn primary", onclick: go }, "추가")),
+    el("p", { class: "muted" }, "한 줄 형식은 위 명단과 같아요. 탭 대신 쉼표로 나눠도 돼요."), msg);
+}
+
+async function addOne(no, text, msg, done) {
+  const c = text.split(/\t|,/).map((x) => x.trim());
+  if (!c[0]) { msg.textContent = "이름을 적어 주세요."; return; }
+  if (!(no >= 1 && no <= 98)) { msg.textContent = "번호는 1~98 사이로 적어 주세요."; return; }
+  const name = maskName(c[0]);
+  const same = S.roster.find((r) => !r.test && r.name === name && Number(r.no) !== no);
+  if (same) { msg.textContent = `가린 이름이 ${same.no}번과 겹쳐요: ${name}. 이름 뒤에 숫자를 붙여 구별해 주세요.`; return; }
+  const taken = S.roster.find((r) => !r.test && Number(r.no) === no);
+  if (taken && !confirm(`${no}번(${taken.name}) 자리를 ${name}(으)로 바꿀까요?`)) return;
+  msg.textContent = "저장 중…";
+  try {
+    const b = writeBatch(db);
+    if (taken && taken.name !== name) b.delete(studentRef(await nameKey(taken.name)));
+    b.set(studentRef(await nameKey(name)), { no });
+    b.set(accRef(no), { code: c[1] || "", kz_id: c[2] || "", kz_pw: c[3] || "", mc_id: c[4] || "", mc_pw: c[5] || "" });
+    const list = S.roster.filter((r) => Number(r.no) !== no).concat([{ no, name }]).sort((a, b) => Number(a.no) - Number(b.no));
+    b.set(rosterRef(), { list, at: serverTimestamp() });
+    await b.commit();
+    msg.textContent = `${no}번 ${name} 학생을 추가했어요.`; done(); drawRight();
+  } catch (e) { console.error(e); msg.textContent = "저장하지 못했어요: " + e.code; }
 }
 
 const TEST = { no: 99, name: "테스트" };

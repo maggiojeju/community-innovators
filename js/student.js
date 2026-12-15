@@ -39,6 +39,7 @@ function askName(user) {
       const no = String(s.data().no);
       await setDoc(memberRef(user.uid), { no, at: serverTimestamp() });
       try { localStorage.setItem(LS, masked); } catch {}
+      S.showInfo = true; // 이름으로 처음 들어오면 내 정보 창을 바로 열어요
       start(no, masked);
     } catch (err) { console.error(err); msg.textContent = "입장하지 못했어요. 잠시 뒤 다시 눌러 주세요."; }
   };
@@ -54,7 +55,7 @@ async function leave() {
 function start(no, name) {
   S.no = no; S.name = name;
   $("#gate").hidden = true; $("#app").hidden = false;
-  $("#me").textContent = `🕵️ ${name}`;
+  $("#me").textContent = `🕵️ ${name} · 내 정보`;
   $("#me").onclick = openDrawer;
   $("#worldbtn").onclick = openWorld;
   $("#seebtn").onclick = openSee;
@@ -77,7 +78,7 @@ function start(no, name) {
     const changed = m[no] !== S.teamMap[no]; S.teamMap = m;
     if (changed) { drawTeamSel(); S.actKey = ""; render(); }
   }, () => {});
-  onSnapshot(accRef(no), (s) => { S.acc = s.exists() ? s.data() : {}; S.actKey = ""; render(); }, () => { S.acc = {}; });
+  onSnapshot(accRef(no), (s) => { S.acc = s.exists() ? s.data() : {}; S.actKey = ""; render(); if (S.showInfo) { S.showInfo = false; openDrawer(); } }, () => { S.acc = {}; });
   $("#prev").onclick = () => go(S.view - 1);
   $("#next").onclick = () => go(S.view + 1);
   $("#now").onclick = () => go(S.sess.current || 0);
@@ -198,6 +199,7 @@ function openDrawer() {
   const row = (label, v, what) => el("div", { class: "codebox" }, el("span", { class: "muted" }, label), el("b", { class: "code small" }, v || "—"), v ? el("button", { class: "btn", onclick: () => copyText(v, `${what}을(를) 복사했어요`) }, "복사") : null);
   d.replaceChildren(el("div", { class: "drawer-card" },
     el("h2", {}, `🕵️ ${S.name}`),
+    el("p", { class: "muted" }, "[복사]를 누르고 로그인 칸에 붙여넣어요. 이 창은 위쪽 내 이름 버튼으로 다시 열 수 있어요."),
     el("p", { class: "flabel" }, "학생코드 (설문용)"), a.code ? el("button", { class: "btn", onclick: () => copyText(a.code, "학생코드를 복사했어요") }, "📋 내 학생코드 복사하기") : el("p", { class: "muted" }, "—"),
     el("p", { class: "flabel" }, "키즐링 계정"), row("아이디", a.kz_id, "아이디"), row("비밀번호", a.kz_pw, "비밀번호"),
     a.mc_id ? [el("p", { class: "flabel" }, "마인크래프트 계정"), row("아이디", a.mc_id, "아이디"), row("비밀번호", a.mc_pw, "비밀번호")] : null,
