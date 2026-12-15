@@ -200,7 +200,7 @@ function rosterTab(R) {
   R.append(addOneBox());
   const nReal = S.roster.filter((r) => !r.test).length, hasTest = S.roster.some((r) => r.test);
   const cur = el("div"); R.append(el("p", { class: "flabel" }, `지금 명단 ${nReal}명` + (hasTest ? " + 테스트 자리" : "")),
-    el("div", { class: "row wrap" }, hasTest ? el("span", { class: "muted" }, "🧪 테스트 자리: 학생 화면에서 이름에 '테스트'를 넣으면 들어가요 (99번, 집계에서 빠져요)") : el("button", { class: "btn small", onclick: addTestSlot }, "🧪 테스트 학생 자리 만들기")), cur);
+    el("div", { class: "row wrap" }, hasTest ? [el("span", { class: "muted" }, "🧪 테스트 자리: 학생 화면에서 이름에 '테스트'를 넣으면 들어가요 (99번, 집계에서 빠져요)"), el("button", { class: "btn small warn", onclick: clearTestData }, "🧹 테스트 학생 기록 모두 지우기")] : el("button", { class: "btn small", onclick: addTestSlot }, "🧪 테스트 학생 자리 만들기")), cur);
   getDocs(collection(db, "acc")).then((qs) => {
     const acc = {}; qs.forEach((d) => (acc[d.id] = d.data()));
     const tb = el("table", { class: "tbl" }, el("tr", {}, ["번호", "이름", "학생코드", "키즐링", "마크"].map((h) => el("th", {}, h))));
@@ -246,6 +246,24 @@ async function addOne(no, text, msg, done) {
 }
 
 const TEST = { no: 99, name: "테스트" };
+// 테스트 학생(99번)이 낸 것만 지워요: 모든 주차 활동·퀴즈 응답, 모둠원 이름, 월드 파일, 모둠 선택. 테스트 자리 자체는 남겨요.
+async function clearTestData() {
+  if (!confirm("테스트 학생(99번)의 제출·퀴즈 응답·모둠 선택을 모두 지울까요? 다른 학생 기록은 그대로예요.")) return;
+  const no = String(TEST.no); let n = 0;
+  try {
+    for (const w of [1, 2, 3, 4]) {
+      for (const id of [...Object.keys(ACTS[w] || {}), "members", "mc-file"]) {
+        const ref = respRef(w, id, no), s = await getDoc(ref);
+        if (!s.exists()) continue;
+        const chunks = (s.data().data || {}).chunks || 0;
+        for (let i = 0; i < chunks; i++) await deleteDoc(doc(db, "uploads", `w${w}__${id}`, "u", no, "c", String(i)));
+        await deleteDoc(ref); n++;
+      }
+    }
+    await deleteDoc(teamRef(no));
+    toast(`테스트 학생 기록 ${n}개를 지웠어요`);
+  } catch (e) { console.error(e); toast("지우는 중 멈췄어요: " + e.code); }
+}
 async function addTestSlot(quiet) {
   if (S.roster.some((r) => r.test)) { if (!quiet) toast("테스트 자리가 이미 있어요"); return; }
   try {
