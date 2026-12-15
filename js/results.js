@@ -25,7 +25,7 @@ function cardFor(a, d, who) {
   for (const f of fields) {
     const v = d[f.id];
     if (v == null || v === "") continue;
-    if (f.k === "radio") c.append(el("p", { class: "rtag" }, f.opts[v] || ""));
+    if (f.k === "radio") { const vs = Array.isArray(v) ? v : [v]; if (vs.length) c.append(el("p", { class: "rtag" }, vs.map((i) => f.opts[i] || "").filter(Boolean).join(" · "))); }
     else if (f.k === "imgs") {
       const imgs = (Array.isArray(v) ? v : []).map(safeImg).filter(Boolean);
       if (imgs.length) c.append(el("div", { class: "rimgs" }, imgs.map((s) => el("img", { src: s, alt: f.label, onclick: () => lightbox(s) }))));

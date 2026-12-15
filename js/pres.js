@@ -22,7 +22,7 @@ export async function loadPres(t) {
   const p = ps.exists() ? ps.data() : {};
   const written = ((await loadMembers())[t] || "").split(/[,，、\s]+/).map((x) => x.trim()).filter(Boolean); // 학생이 쓴 모둠원 이름
   const imgs = (list, key = "img") => list.flatMap((x) => (Array.isArray(x[key]) ? x[key] : [])).map(safeImg).filter(Boolean);
-  const roleOf = {}; R.roles.forEach((r) => (roleOf[r.no] = ROLES[r.role] || ""));
+  const roleOf = {}; R.roles.forEach((r) => (roleOf[r.no] = (Array.isArray(r.role) ? r.role : [r.role]).map((i) => ROLES[i]).filter(Boolean).join(" · ")));
   const notes = R.mapping.flatMap((m) => (m.items || []).map((it) => ({ ...it, img: (it.img || []).map(safeImg).filter(Boolean) })));
   const design = R.design;
   const names = design.map((d) => d.name).filter(Boolean);
@@ -62,7 +62,7 @@ export function buildPages(m, { showEmpty = false } = {}) {
   const empty = (msg) => (showEmpty ? el("p", { class: "pp-empty" }, msg) : null);
   P.push(page("cover", el("div", { class: "pp-cover" },
     el("div", {}, el("p", { class: "pp-eyebrow" }, `우리마을 발명탐정단 · ${m.t}모둠`), el("h1", {}, m.title), m.intro ? el("p", { class: "pp-intro" }, m.intro) : empty("4주차 '발표문 다듬기'에서 한 줄 소개를 써요"),
-      el("div", { class: "pp-members" }, m.members.map((x) => el("span", {}, x.name, x.role ? el("i", {}, x.role.replace(/^[①-⑤]\s*/, "")) : null)))),
+      el("div", { class: "pp-members" }, m.members.map((x) => el("span", {}, x.name, x.role ? el("i", {}, x.role.replace(/[①-⑤]\s*/g, "")) : null)))),
     m.icon ? el("img", { class: "pp-icon", src: m.icon, alt: "발명품 아이콘" }) : null)));
   if (m.reason || m.notes.length || showEmpty) P.push(page("reason", head("1", "발명한 이유"),
     m.reason ? el("p", { class: "pp-big" }, m.reason) : null,

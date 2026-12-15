@@ -149,6 +149,14 @@ function quiz(box, a, ctx) {
 // 글·선택·링크·사진 칸
 function fieldInput(f, val, onImgs) {
   const lab = el("label", { class: "flabel" }, f.label, f.req ? el("span", { class: "req" }, " *") : null);
+  if (f.k === "radio" && f.many) { // 여러 개 고르기: data-v="0,2"
+    const g = el("div", { class: "opts wrap", "data-id": f.id });
+    const sel = new Set(Array.isArray(val) ? val : val != null ? [val] : []);
+    const sync = () => (g.dataset.v = [...sel].sort().join(","));
+    f.opts.forEach((o, i) => g.append(el("button", { type: "button", class: "btn opt" + (sel.has(i) ? " on" : ""), onclick: (e) => { if (sel.has(i)) sel.delete(i); else sel.add(i); e.currentTarget.classList.toggle("on", sel.has(i)); sync(); onImgs && onImgs(); } }, o)));
+    sync();
+    return el("div", { class: "field" }, lab, g);
+  }
   if (f.k === "radio") {
     const g = el("div", { class: "opts wrap", "data-id": f.id });
     f.opts.forEach((o, i) => g.append(el("button", { type: "button", class: "btn opt" + (val === i ? " on" : ""), onclick: (e) => { g.querySelectorAll("button").forEach((b) => b.classList.remove("on")); e.currentTarget.classList.add("on"); g.dataset.v = i; onImgs && onImgs(); } }, o)));
@@ -189,23 +197,25 @@ function rawCollect(formEl, fields) {
   const data = {};
   for (const f of fields) {
     const n = formEl.querySelector(`[data-id="${f.id}"]`); if (!n) continue;
-    if (f.k === "radio") data[f.id] = n.dataset.v != null && n.dataset.v !== "" ? Number(n.dataset.v) : null;
+    if (f.k === "radio" && f.many) data[f.id] = (n.dataset.v || "").split(",").filter((x) => x !== "").map(Number);
+    else if (f.k === "radio") data[f.id] = n.dataset.v != null && n.dataset.v !== "" ? Number(n.dataset.v) : null;
     else if (f.k === "imgs") data[f.id] = n._get();
     else data[f.id] = n.value;
   }
   return data;
 }
-const isBlank = (d) => !Object.values(d).some((v) => (Array.isArray(v) ? v.some(Boolean) : v != null && String(v).trim() !== ""));
+const isBlank = (d) => !Object.values(d).some((v) => (Array.isArray(v) ? v.some((x) => x != null && x !== "") : v != null && String(v).trim() !== ""));
 
 function collect(formEl, fields) {
   const data = {};
   for (const f of fields) {
     const n = formEl.querySelector(`[data-id="${f.id}"]`);
-    if (f.k === "radio") data[f.id] = n.dataset.v != null && n.dataset.v !== "" ? Number(n.dataset.v) : null;
+    if (f.k === "radio" && f.many) data[f.id] = (n.dataset.v || "").split(",").filter((x) => x !== "").map(Number);
+    else if (f.k === "radio") data[f.id] = n.dataset.v != null && n.dataset.v !== "" ? Number(n.dataset.v) : null;
     else if (f.k === "imgs") data[f.id] = n._get();
     else data[f.id] = n.value.trim();
     const v = data[f.id];
-    const empty = v == null || v === "" || (Array.isArray(v) && !v.some(Boolean));
+    const empty = v == null || v === "" || (Array.isArray(v) && (f.many ? !v.length : !v.some(Boolean)));
     if (f.req && empty) return { err: `'${f.label}' 칸을 채워 주세요.` };
     if (f.k === "url" && v) {
       const u = safeUrl(v);

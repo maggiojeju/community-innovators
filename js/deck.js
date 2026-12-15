@@ -58,7 +58,7 @@ export const ACTS = {
       { k: "text", id: "name", label: "비슷한 특허 이름", ph: "예: 횡단보도 바닥 신호등 및 그 동작 방법", req: true },
       { k: "area", id: "diff", label: "우리 발명과 다른 점", ph: "예: 우리는 비 오는 날 미끄럼 주의도 알려 줘요", req: true }] },
     "roles": { type: "form", title: "내 역할", pres: "역할", fields: [
-      { k: "radio", id: "role", label: "내가 맡은 역할", opts: ROLES, req: true }] },
+      { k: "radio", many: true, id: "role", label: "내가 맡은 역할 (혼자 하면 여러 개 골라요)", opts: ROLES, req: true }] },
     "world-plan": { type: "form", title: "월드 배치도 사진", pres: "월드", fields: [
       { k: "imgs", id: "img", label: "모둠 배치도 사진 (모둠에서 한 명만 올려도 돼요)", n: 1, req: true }] },
     "design-sheet": { type: "form", title: "발명품 도안과 작동 원리", pres: "발명", fields: [
