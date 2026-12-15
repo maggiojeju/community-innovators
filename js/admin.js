@@ -41,6 +41,9 @@ async function start() {
     if (w !== S.week || !S.on) { S.week = w; S.on = true; subSess(); }
     drawAll();
   });
+  // 다른 주차 학생 화면이 열려 있는지 (주차를 바꿔도 지난 주차는 열린 채로 남아요)
+  S.liveW = {};
+  [1, 2, 3, 4].forEach((w) => onSnapshot(sessRef(w), (x) => { S.liveW[w] = x.exists() && !!x.data().live; drawAll(); }, () => {}));
   onSnapshot(rosterRef(), (s) => { S.roster = s.exists() ? s.data().list || [] : []; drawRight(); });
   onSnapshot(teamCol(), (qs) => { const m = {}; qs.forEach((d) => (m[d.id] = Number(d.data().t))); S.teamMap = m; drawRight(); });
   onSnapshot(presCol(), (qs) => { const m = {}; qs.forEach((d) => (m[d.id] = d.data())); S.pres = m; if (S.tab === "pres") drawRight(); });
@@ -70,7 +73,7 @@ function drawAll() {
   const list = slides(), c = cur(), slide = curSlide();
   // 주차
   $("#weeks").replaceChildren(...[1, 2, 3, 4].map((w) => el("button", { class: "btn small" + (w === S.week ? " on" : ""), onclick: () => {
-    if (w !== S.week && confirm(`${w}주차로 바꿀까요? 학생 화면과 보드도 ${w}주차로 바뀝니다.\n${S.week}주차 학생 화면은 닫히고, ${w}주차는 [학생에게 열기]를 눌러야 열려요.`)) { setSess({ live: false }); setDoc(stateRef(), { week: w }, { merge: true }); }
+    if (w !== S.week && confirm(`${w}주차로 바꿀까요? 학생 화면과 보드도 ${w}주차로 바뀝니다.\n${S.week}주차 학생 화면은 열린 그대로 두어서, 학생이 주차를 골라 계속 보고 낼 수 있어요.\n${w}주차는 [학생에게 열기]를 눌러야 열려요.`)) { setDoc(stateRef(), { week: w }, { merge: true }); }
   } }, `${w}주차`)));
   // 슬라이드 목록
   $("#slist").replaceChildren(...list.map((s, i) => {
@@ -94,7 +97,12 @@ function drawAll() {
        el("button", { class: "btn small", onclick: () => setSess({ from: c, fromId: slide.id }) }, `여기(${c + 1}번)부터 다시 열기`),
        el("button", { class: "btn small warn", onclick: () => setSess({ live: false }) }, "🔒 학생 화면 닫기")]
     : [el("span", { class: "chip live-off" }, "🔒 학생 화면 닫힘 · 학생은 기다림 화면"),
-       el("button", { class: "btn primary", onclick: () => setSess({ live: true, from: c, fromId: slide.id, current: c, cid: slide.id }) }, `▶ 지금 슬라이드(${c + 1}번)부터 학생에게 열기`)]));
+       el("button", { class: "btn primary", onclick: () => setSess({ live: true, from: c, fromId: slide.id, current: c, cid: slide.id }) }, `▶ 지금 슬라이드(${c + 1}번)부터 학생에게 열기`)]),
+    ...[1, 2, 3, 4].filter((w) => w !== S.week && (S.liveW || {})[w]).map((w) => el("span", { class: "row" },
+      el("span", { class: "chip live-on" }, `🟢 ${w}주차도 열림`),
+      el("button", { class: "btn small warn", onclick: () => confirm(`${w}주차 학생 화면을 닫을까요? 학생이 ${w}주차를 더 보거나 낼 수 없어요.`) && setDoc(sessRef(w), { live: false }, { merge: true }).catch((e) => toast("저장 실패: " + e.code)) }, `${w}주차 닫기`))),
+    ...[1, 2, 3, 4].filter((w) => w < S.week && !(S.liveW || {})[w]).map((w) =>
+      el("button", { class: "btn small", onclick: () => setDoc(sessRef(w), { live: true, from: 0 }, { merge: true }).then(() => toast(`${w}주차 학생 화면을 다시 열었어요`)).catch((e) => toast("저장 실패: " + e.code)) }, `🔓 ${w}주차 다시 열기`)));
   const a = actOf(S.week, slide.id), id = slide.id;
   const ac = $("#actctrl"); ac.replaceChildren();
   if (a) {

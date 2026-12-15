@@ -6,7 +6,7 @@ import { el, $, toast, maskName, nameKey, copyText } from "./ui.js";
 import { fileBox } from "./files.js";
 import { drawResults } from "./results.js";
 
-const S = { no: null, name: "", week: 1, nTeams: 0, sess: { current: 0, step: 0 }, view: 0, follow: true, deck: null, roster: [], teamMap: {}, acc: null, actKey: "", cleanup: () => {}, unsess: () => {} };
+const S = { no: null, name: "", week: 1, curWeek: 0, nTeams: 0, sess: { current: 0, step: 0 }, view: 0, follow: true, deck: null, roster: [], teamMap: {}, acc: null, actKey: "", cleanup: () => {}, unsess: () => {} };
 const LS = "ci-name";
 
 async function main() {
@@ -70,7 +70,13 @@ function start(no, name) {
     const st = s.exists() ? s.data() : {};
     const w = Number(st.week) || 1, n = Number(st.teams) || 0;
     const nChanged = n !== S.nTeams; S.nTeams = n;
-    if (w !== S.week || !S.sessOn) { S.week = w; subSession(); }
+    // 강사가 주차를 바꾸면 지금 주차를 보던 학생은 새 주차로 따라가요. 지난 주차는 위쪽 주차 고르기로 계속 볼 수 있어요.
+    if (w !== S.curWeek || !S.sessOn) {
+      const follow = !S.sessOn || S.week === S.curWeek || S.week > w;
+      S.curWeek = w;
+      if (follow) { S.week = w; subSession(); }
+      drawWeekSel();
+    }
     if (nChanged) { drawTeamSel(); S.actKey = ""; render(); }
   }, () => toast("연결이 끊겼어요. 새로고침해 주세요"));
   onSnapshot(rosterRef(), (s) => { S.roster = s.exists() ? s.data().list || [] : []; }, () => {});
@@ -102,6 +108,12 @@ function subSession() {
   }, (e) => { console.error(e); toast("연결이 끊겼어요. 새로고침해 주세요"); });
 }
 
+function drawWeekSel() {
+  const sel = $("#wk");
+  sel.replaceChildren(...Array.from({ length: S.curWeek }, (_, i) => el("option", { value: i + 1, selected: S.week === i + 1 }, `${i + 1}주차` + (i + 1 === S.curWeek ? " (이번 주)" : ""))));
+  sel.onchange = () => { const w = Number(sel.value); if (w && w !== S.week) { S.week = w; S.actKey = ""; subSession(); } };
+}
+
 const slides = () => S.deck.weeks[S.week] || [];
 // 강사가 연 범위: live일 때 from ~ current 슬라이드만 볼 수 있어요
 const live = () => !!S.sess.live;
@@ -126,14 +138,12 @@ function go(i) {
 function render() {
   if (!S.deck || !S.sv) return;
   const list = slides(); if (!list.length) return;
-  $("#wk").textContent = `${S.week}주차`;
   const isLive = live();
   $("#wait").hidden = isLive; $("#main").hidden = !isLive;
   $("#prev").hidden = $("#next").hidden = $("#pos").hidden = !isLive;
   if (!isLive) { $("#now").hidden = true; $("#behind").hidden = true; if (S.actKey !== "wait") { S.actKey = "wait"; S.cleanup(); S.cleanup = () => {}; $("#act").replaceChildren(); } return; }
   const cur = Math.min(S.sess.current || 0, list.length - 1), slide = list[S.view] || list[0];
   S.sv.show(S.deck.css, slide, S.view === cur ? (S.sess.step || 0) : null);
-  $("#wk").textContent = `${S.week}주차`;
   $("#prev").disabled = S.view <= lo();
   $("#next").disabled = S.view >= cur;
   $("#now").hidden = S.view === cur;
@@ -155,9 +165,9 @@ function openSee() {
   const close = () => { offs.forEach((f) => f()); d.hidden = true; };
   const offs = [];
   const items = [];
-  for (let w = 1; w <= S.week; w++) {
+  for (let w = 1; w <= S.curWeek; w++) {
     const list = S.deck.weeks[w] || [];
-    const upto = w < S.week ? list.length - 1 : (live() ? (S.sess.current || 0) : -1);
+    const upto = w === S.week ? (live() ? (S.sess.current || 0) : -1) : w < S.curWeek ? list.length - 1 : -1;
     list.forEach((s, i) => { const a = (ACTS[w] || {})[s.id]; if (i <= upto && a && a.type === "form") items.push({ w, id: s.id, a }); });
   }
   if (!items.length) card.append(el("p", { class: "muted" }, "아직 볼 수 있는 제출이 없어요."));
