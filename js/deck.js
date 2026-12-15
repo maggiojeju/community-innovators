@@ -52,7 +52,7 @@ export const ACTS = {
       { q: "Q2. 특허를 받으면 그 발명은 영원히 내 것이다", opts: OX, answer: 1 },
       { q: "Q3. 초등학생도 특허를 낼 수 있다", opts: OX, answer: 0 },
       { q: "Q4. 5살 아이가 '그네 옆으로 타기'로 특허를 받은 적이 있다", opts: OX, answer: 0 }] },
-    "recap-1": { type: "review", title: "1주차에 우리 모둠이 찾은 불편", from: [1, "mapping"] },
+    "recap-1": { type: "review", hints: true, title: "1주차에 우리 모둠이 찾은 불편", from: [1, "mapping"] },
     "kipris-demo": { type: "form", title: "특허 탐정 수첩", pres: "특허", links: [["KIPRIS 열기", "https://www.kipris.or.kr"]], fields: [
       { k: "text", id: "kw", label: "검색어", ph: "예: 바닥 * 신호등", req: true },
       { k: "text", id: "name", label: "비슷한 특허 이름", ph: "예: 횡단보도 바닥 신호등 및 그 동작 방법", req: true },
@@ -61,7 +61,7 @@ export const ACTS = {
       { k: "radio", many: true, id: "role", label: "내가 맡은 역할 (혼자 하면 여러 개 골라요)", opts: ROLES, req: true }] },
     "world-plan": { type: "form", title: "월드 배치도 사진", pres: "월드", fields: [
       { k: "imgs", id: "img", label: "모둠 배치도 사진 (모둠에서 한 명만 올려도 돼요)", n: 1, req: true }] },
-    "design-sheet": { type: "form", title: "발명품 도안과 작동 원리", pres: "발명", fields: [
+    "design-sheet": { type: "form", hints: true, title: "발명품 도안과 작동 원리", pres: "발명", fields: [
       { k: "text", id: "name", label: "발명품 이름 (임시)", ph: "예: 반짝 바닥 신호등", req: true },
       { k: "text", id: "s1", label: "작동 원리 ① ~하면", ph: "사람이 횡단보도 앞에 서면", req: true },
       { k: "text", id: "s2", label: "② ~하고", ph: "감지기가 알아채고", req: true },

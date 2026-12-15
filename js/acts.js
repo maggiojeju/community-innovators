@@ -3,6 +3,7 @@ import { db, doc, getDoc, setDoc, deleteDoc, onSnapshot, serverTimestamp, respRe
 import { actOf, SURVEY_URL } from "./deck.js";
 import { drawResults } from "./results.js";
 import { watchMembers, saveMembers } from "./members.js";
+import { hintBox } from "./hints.js";
 import { fileBox } from "./files.js";
 import { el, toast, safeUrl, safeImg, resizeImage, copyText, lightbox } from "./ui.js";
 
@@ -51,6 +52,7 @@ export function renderActivity(host, ctx) {
   const R = { survey, info, team, quiz, form, account, mylinks, pres, review, file: (b, _a, c) => fileBox(b, c) }[a.type];
   if (R) { const off = R(box, a, ctx); if (off) subs.push(off); }
   if (a.account && a.type !== "account") account(box, { which: a.account }, ctx);
+  if (a.hints && ctx.no) hintBox(box, ctx); // 발문 질문 카드
   return done;
 }
 
