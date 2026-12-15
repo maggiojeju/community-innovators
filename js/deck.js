@@ -47,7 +47,7 @@ export const ACTS = {
       { q: "Q4. AI는 처음 보는 장면도 언제나 정확히 맞힌다", opts: OX, answer: 1 }] }
   },
   2: {
-    "ice-3": { type: "quiz", title: "진짜일까? 특허 O/X", items: [
+    "ice-3": { type: "quiz", title: "진짜일까? 특허 O/X", links: [["그네 타는 법 특허 영상 (YouTube)", "https://youtube.com/shorts/fEsHOYVpMs4"]], items: [
       { q: "Q1. KIPRIS에서는 누구나 무료로 특허를 찾아볼 수 있다", opts: OX, answer: 0 },
       { q: "Q2. 특허를 받으면 그 발명은 영원히 내 것이다", opts: OX, answer: 1 },
       { q: "Q3. 초등학생도 특허를 낼 수 있다", opts: OX, answer: 0 },
