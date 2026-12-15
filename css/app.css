@@ -173,3 +173,4 @@ body.board{background:#2F3B33;color:#fff;overflow:hidden}
 .chip.live-off{background:var(--red2);border-color:var(--red);color:var(--red);font-weight:700}
 .drawer-card.wide{width:min(760px,100%)}
 .sel.big{font-size:16px;padding:8px 10px;border:3px solid #533D36;border-radius:12px;background:#fff}
+.rcard select.sel.small{margin-top:6px;font-size:13px;padding:3px 6px;border:2px solid #533D36;border-radius:8px;background:#fff}

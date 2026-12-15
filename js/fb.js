@@ -28,8 +28,12 @@ export const respRef = (w, act, no) => doc(db, "resp", `w${w}__${act}`, "u", Str
 
 export function anon() {
   return new Promise((res, rej) => {
-    const off = onAuthStateChanged(auth, (u) => { if (u) { off(); res(u); } });
-    signInAnonymously(auth).catch(rej);
+    // 이미 로그인한 사람(강사 구글 계정 포함)은 그대로 써요. 익명으로 새로 들어가면 같은 브라우저의 강사 화면이 로그아웃돼요.
+    let first = true;
+    const off = onAuthStateChanged(auth, (u) => {
+      if (u) { off(); res(u); return; }
+      if (first) { first = false; signInAnonymously(auth).catch(rej); }
+    });
   });
 }
 

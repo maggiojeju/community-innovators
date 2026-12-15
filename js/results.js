@@ -68,7 +68,14 @@ export function drawResults(host, w, id, docs, o = {}) {
   for (const [t, list] of groups) {
     const col = el("div", { class: "rgroup" + (o.myTeam && o.myTeam === t ? " mine" : "") },
       el("h3", { style: `background:${t ? teamColor(t) : "#7A6A60"}` }, t ? `${t}모둠` : "모둠 미정", el("span", {}, ` ${list.length}`)));
-    list.forEach((e) => col.append(cardFor(a, e.d, nameOf(roster, e.no))));
+    list.forEach((e) => {
+      const c = cardFor(a, e.d, nameOf(roster, e.no)); col.append(c);
+      if (o.onSetTeam) { // 강사 화면: 이 학생의 모둠 바꾸기 (그 학생의 모든 제출이 함께 옮겨 가요)
+        const cur = teamMap[e.no] || 0;
+        c.append(el("select", { class: "sel small", title: "이 학생의 모둠", onchange: (ev) => o.onSetTeam(e.no, Number(ev.target.value)) },
+          el("option", { value: "0", selected: !cur }, "모둠 미정"), ...Array.from({ length: nTeams }, (_, i) => el("option", { value: String(i + 1), selected: cur === i + 1 }, `${i + 1}모둠`))));
+      }
+    });
     wrap.append(col);
   }
   host.append(wrap);

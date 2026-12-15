@@ -27,6 +27,7 @@ function askName(user) {
   $("#again").hidden = true;
   const f = $("#name-form"), msg = $("#gate-msg");
   f.hidden = false; $("#sname").focus();
+  if (new URLSearchParams(location.search).has("test")) { $("#sname").value = "테스트"; setTimeout(() => f.requestSubmit(), 0); }
   f.onsubmit = async (e) => {
     e.preventDefault();
     const raw = $("#sname").value.trim();
@@ -49,7 +50,7 @@ async function leave() {
   clearAllDrafts();
   try { await deleteDoc(memberRef(auth.currentUser.uid)); } catch {}
   try { localStorage.removeItem(LS); } catch {}
-  await signOut(auth).catch(() => {});
+  if (auth.currentUser && auth.currentUser.isAnonymous) await signOut(auth).catch(() => {}); // 강사 계정은 로그아웃하지 않아요
   location.reload();
 }
 

@@ -74,5 +74,5 @@ export function lightbox(src) {
   document.body.appendChild(b);
 }
 
-export const TEAM_COLORS = ["#4A7C5B", "#3B6E9E", "#B0465A", "#8A6A12", "#6B4FA0", "#2A8C8C", "#C0612B", "#5C6B2E", "#9C3D7A", "#3F5A78"];
+export const TEAM_COLORS = ["#4A7C5B", "#3B6E9E", "#B0465A", "#8A6A12", "#6B4FA0", "#2A8C8C", "#C0612B", "#5C6B2E", "#9C3D7A", "#3F5A78", "#7A5230", "#2E7D5B"];
 export const teamColor = (t) => TEAM_COLORS[(Number(t) - 1 + TEAM_COLORS.length) % TEAM_COLORS.length] || "#7A6A60";

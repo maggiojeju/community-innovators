@@ -44,7 +44,10 @@ async function start() {
   // 다른 주차 학생 화면이 열려 있는지 (주차를 바꿔도 지난 주차는 열린 채로 남아요)
   S.liveW = {};
   [1, 2, 3, 4].forEach((w) => onSnapshot(sessRef(w), (x) => { S.liveW[w] = x.exists() && !!x.data().live; drawAll(); }, () => {}));
-  onSnapshot(rosterRef(), (s) => { S.roster = s.exists() ? s.data().list || [] : []; drawRight(); });
+  onSnapshot(rosterRef(), (s) => {
+    S.roster = s.exists() ? s.data().list || [] : []; drawRight();
+    if (S.roster.length && !S.roster.some((r) => r.test) && !S.testAdding) { S.testAdding = true; addTestSlot(true); } // 테스트 자리가 없으면 저절로 만들어요
+  });
   onSnapshot(teamCol(), (qs) => { const m = {}; qs.forEach((d) => (m[d.id] = Number(d.data().t))); S.teamMap = m; drawRight(); });
   onSnapshot(presCol(), (qs) => { const m = {}; qs.forEach((d) => (m[d.id] = d.data())); S.pres = m; if (S.tab === "pres") drawRight(); });
   document.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => { S.tab = b.dataset.tab; drawRight(); }));
@@ -138,7 +141,7 @@ function drawRight() {
   const o = { roster: S.roster, teamMap: S.teamMap, nTeams: S.nTeams, revealed: true, compact: true, showTest: true };
   if (S.tab === "resp") {
     if (!S.src) { R.append(el("p", { class: "muted" }, "이 슬라이드에는 제출 칸이 없어요.")); return; }
-    const h = el("div"); R.append(h); drawResults(h, S.src[0], S.src[1], S.docs, { ...o, onDownload: (d) => downloadFile(S.src[0], S.src[1], d.no, d.data).catch((e) => toast("내려받지 못했어요: " + e.code)) });
+    const h = el("div"); R.append(h); drawResults(h, S.src[0], S.src[1], S.docs, { ...o, onSetTeam: (no, t) => (t ? setDoc(teamRef(no), { t, at: serverTimestamp() }) : deleteDoc(teamRef(no))).then(() => toast(t ? `${nameOf(S.roster, no)} → ${t}모둠` : "모둠 미정으로 바꿨어요")).catch((e) => toast("바꾸지 못했어요: " + e.code)), onDownload: (d) => downloadFile(S.src[0], S.src[1], d.no, d.data).catch((e) => toast("내려받지 못했어요: " + e.code)) });
     if (S.src[0] === S.week && S.docs.length) {
       R.append(el("p", { class: "flabel" }, "제출 지우기 (잘못 낸 학생)"), el("div", { class: "row wrap" }, S.docs.map((d) => el("button", { class: "btn small ghost", onclick: async () => {
         if (confirm(`${nameOf(S.roster, d.no)}의 제출을 지울까요?`)) await deleteDoc(respRef(S.src[0], S.src[1], d.no)).catch((e) => toast(e.code));
@@ -154,7 +157,7 @@ function drawRight() {
 }
 
 function teamsTab(R) {
-  const setN = (n) => setDoc(stateRef(), { teams: Math.max(0, Math.min(10, n)) }, { merge: true });
+  const setN = (n) => setDoc(stateRef(), { teams: Math.max(0, Math.min(12, n)) }, { merge: true });
   R.append(el("div", { class: "row" }, el("b", {}, "모둠 수"), el("button", { class: "btn", onclick: () => setN(S.nTeams - 1) }, "−"), el("b", { class: "bignum-s" }, String(S.nTeams)), el("button", { class: "btn", onclick: () => setN(S.nTeams + 1) }, "+")),
     el("p", { class: "muted" }, "학생은 자기 화면에서 모둠을 고를 수 있고, 여기서 강사가 바로 바꿀 수도 있어요. 모둠 수를 줄이면 없어진 모둠의 학생은 '모둠 미정'이 됩니다."));
   const list = el("div", { class: "tlist" });
@@ -243,8 +246,8 @@ async function addOne(no, text, msg, done) {
 }
 
 const TEST = { no: 99, name: "테스트" };
-async function addTestSlot() {
-  if (S.roster.some((r) => r.test)) { toast("테스트 자리가 이미 있어요"); return; }
+async function addTestSlot(quiet) {
+  if (S.roster.some((r) => r.test)) { if (!quiet) toast("테스트 자리가 이미 있어요"); return; }
   try {
     const b = writeBatch(db);
     b.set(studentRef(await nameKey(maskName(TEST.name))), { no: TEST.no });

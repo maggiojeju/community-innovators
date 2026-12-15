@@ -60,7 +60,7 @@ service cloud.firestore {
       allow read: if signed();
       allow write: if isTeacher() || (isMember() && myNo() == no
         && request.resource.data.keys().hasOnly(['t', 'at'])
-        && request.resource.data.t is int && request.resource.data.t >= 1 && request.resource.data.t <= 10);
+        && request.resource.data.t is int && request.resource.data.t >= 1 && request.resource.data.t <= 12);
     }
     match /resp/{act}/u/{no} {
       allow read: if signed();

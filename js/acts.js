@@ -362,6 +362,16 @@ function pres(box, a, ctx) {
 
 function review(box, a, ctx) {
   const [w, act] = a.from;
+  // 지난주에 모둠을 못 골랐으면 여기서 골라요. 고르면 지난주 쪽지도 그 모둠 칸으로 옮겨 가요.
+  const cur = ctx.team(), n = ctx.nTeams();
+  if (n) {
+    box.append(el("p", { class: "flabel" }, cur ? `내 모둠: ${cur}모둠 (바꾸려면 다시 눌러요)` : "먼저 내 모둠을 골라요. 내 지난주 쪽지가 그 모둠 칸으로 옮겨 가요"));
+    const g = el("div", { class: "teamgrid" });
+    for (let t = 1; t <= n; t++) g.append(el("button", { class: "btn team" + (cur === t ? " on" : ""), onclick: async () => {
+      try { await setDoc(teamRef(ctx.no), { t, at: serverTimestamp() }); toast(`${t}모둠으로 정했어요`); } catch (e) { toast(errMsg(e)); }
+    } }, `${t}모둠`));
+    box.append(g);
+  }
   const h = el("div"); box.append(el("p", { class: "lead" }, "지난주에 붙인 쪽지예요. 우리 모둠 칸에 테두리가 있어요. 한 문장으로 말해 봐요: \"○○에서 △△ 때문에 □□가 불편해요\""), h);
   return onSnapshot(respCol(w, act), (qs) => {
     const docs = qs.docs.map((d) => ({ no: d.id, ...d.data() }));
