@@ -44,7 +44,9 @@ export function renderActivity(host, ctx) {
     return done;
   }
   host.appendChild(el("h2", { class: "act-title" }, a.title));
-  if (a.links) host.appendChild(el("div", { class: "links" }, a.links.map(([t, u]) => el("a", { class: "btn link", href: u, target: "_blank", rel: "noopener" }, t + " ↗"))));
+  // revealLinks: 선생님이 정답을 공개한 뒤에만 보이는 링크
+  const links = [...(a.links || []), ...(a.revealLinks && ctx.revealed && ctx.revealed() ? a.revealLinks : [])];
+  if (links.length) host.appendChild(el("div", { class: "links" }, links.map(([t, u]) => el("a", { class: "btn link", href: u, target: "_blank", rel: "noopener" }, t + " ↗"))));
   const box = el("div", { class: "act-body" }); host.appendChild(box);
   const R = { survey, info, team, quiz, form, account, mylinks, pres, review, file: (b, _a, c) => fileBox(b, c) }[a.type];
   if (R) { const off = R(box, a, ctx); if (off) subs.push(off); }
