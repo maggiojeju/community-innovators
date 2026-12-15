@@ -6,6 +6,31 @@ import { watchMembers, saveMembers } from "./members.js";
 import { fileBox } from "./files.js";
 import { el, toast, safeUrl, safeImg, resizeImage, copyText, lightbox } from "./ui.js";
 
+// 작성 중인 내용(아직 제출 전) 보관: 선생님이 슬라이드를 넘겨도 사라지지 않게.
+// 메모리에 두고, 새로고침에도 남도록 이 기기 localStorage에도 넣어요(사진이 커서 못 넣으면 메모리만).
+const DRAFTS = new Map();
+const dKey = (ctx, id) => `ci-draft|${ctx.no}|${ctx.w}|${id}`;
+export function getDraft(ctx, id) {
+  const k = dKey(ctx, id);
+  if (DRAFTS.has(k)) return DRAFTS.get(k);
+  try { const v = localStorage.getItem(k); if (v) { const d = JSON.parse(v); DRAFTS.set(k, d); return d; } } catch {}
+  return null;
+}
+export function setDraft(ctx, id, data) {
+  const k = dKey(ctx, id); DRAFTS.set(k, data);
+  try { localStorage.setItem(k, JSON.stringify(data)); } catch { try { localStorage.removeItem(k); } catch {} }
+}
+export function clearDraft(ctx, id) {
+  const k = dKey(ctx, id); DRAFTS.delete(k);
+  try { localStorage.removeItem(k); } catch {}
+}
+// 나가기 할 때 이 기기에 남은 작성 중 내용 지우기 (공용 기기)
+export function clearAllDrafts() {
+  DRAFTS.clear();
+  try { Object.keys(localStorage).filter((k) => k.startsWith("ci-draft|")).forEach((k) => localStorage.removeItem(k)); } catch {}
+}
+const draftNote = () => el("p", { class: "draftnote" }, "✏️ 아직 제출하지 않은 작성 중인 내용이에요. 다 쓰면 제출 버튼을 눌러요.");
+
 export const presUrl = (t) => new URL(`p.html?t=${t}`, location.href).href.replace(/index\.html/, "");
 
 // ctx: { w, id, no, name, open(), revealed(), team(), nTeams(), roster(), teamMap(), acc() }
@@ -124,7 +149,7 @@ function fieldInput(f, val, onImgs) {
   const lab = el("label", { class: "flabel" }, f.label, f.req ? el("span", { class: "req" }, " *") : null);
   if (f.k === "radio") {
     const g = el("div", { class: "opts wrap", "data-id": f.id });
-    f.opts.forEach((o, i) => g.append(el("button", { type: "button", class: "btn opt" + (val === i ? " on" : ""), onclick: (e) => { g.querySelectorAll("button").forEach((b) => b.classList.remove("on")); e.currentTarget.classList.add("on"); g.dataset.v = i; } }, o)));
+    f.opts.forEach((o, i) => g.append(el("button", { type: "button", class: "btn opt" + (val === i ? " on" : ""), onclick: (e) => { g.querySelectorAll("button").forEach((b) => b.classList.remove("on")); e.currentTarget.classList.add("on"); g.dataset.v = i; onImgs && onImgs(); } }, o)));
     if (val != null) g.dataset.v = val;
     return el("div", { class: "field" }, lab, g);
   }
@@ -144,7 +169,7 @@ function fieldInput(f, val, onImgs) {
         const slot = el("div", { class: "slot" + (src ? " has" : "") },
           src ? el("img", { src, alt: cap, onclick: () => lightbox(src) }) : el("span", { class: "muted" }, cap),
           el("div", { class: "slot-btns" }, el("button", { type: "button", class: "btn small", onclick: () => inp.click() }, src ? "바꾸기" : "📷 올리기"),
-            src ? el("button", { type: "button", class: "btn small ghost", onclick: () => { imgs[i] = null; draw(); } }, "빼기") : null), inp);
+            src ? el("button", { type: "button", class: "btn small ghost", onclick: () => { imgs[i] = null; draw(); onImgs && onImgs(); } }, "빼기") : null), inp);
         g.append(slot);
       }
     };
@@ -156,6 +181,19 @@ function fieldInput(f, val, onImgs) {
   inp.value = val || "";
   return el("div", { class: "field" }, lab, inp);
 }
+
+// 검사 없이 지금 칸에 있는 그대로 (작성 중 보관용)
+function rawCollect(formEl, fields) {
+  const data = {};
+  for (const f of fields) {
+    const n = formEl.querySelector(`[data-id="${f.id}"]`); if (!n) continue;
+    if (f.k === "radio") data[f.id] = n.dataset.v != null && n.dataset.v !== "" ? Number(n.dataset.v) : null;
+    else if (f.k === "imgs") data[f.id] = n._get();
+    else data[f.id] = n.value;
+  }
+  return data;
+}
+const isBlank = (d) => !Object.values(d).some((v) => (Array.isArray(v) ? v.some(Boolean) : v != null && String(v).trim() !== ""));
 
 function collect(formEl, fields) {
   const data = {};
@@ -185,8 +223,13 @@ function form(box, a, ctx) {
   const drawForm = () => {
     formWrap.replaceChildren(closedNote(ctx) || "");
     if (!ctx.team() && a.pres) formWrap.append(el("p", { class: "muted" }, "모둠을 정하면 내 제출이 모둠 발표문에 저절로 들어가요."));
-    const base = a.multi ? {} : (cur || {});
-    const f = el("form", { class: "aform" }, a.fields.map((fd) => fieldInput(fd, base[fd.id])));
+    const draft = getDraft(ctx, ctx.id);
+    const base = draft || (a.multi ? {} : (cur || {}));
+    let f;
+    const keep = () => { const d = rawCollect(f, a.fields); if (isBlank(d)) clearDraft(ctx, ctx.id); else setDraft(ctx, ctx.id, d); };
+    f = el("form", { class: "aform" }, a.fields.map((fd) => fieldInput(fd, base[fd.id], keep)));
+    f.addEventListener("input", keep);
+    if (draft) formWrap.append(draftNote());
     const msg = el("p", { class: "msg" });
     const btn = el("button", { class: "btn primary big", type: "submit", disabled: !ctx.open() }, a.multi ? "쪽지 붙이기" : cur ? "고쳐서 다시 내기" : "제출하기");
     f.append(btn, msg);
@@ -197,7 +240,9 @@ function form(box, a, ctx) {
       btn.disabled = true; msg.textContent = "저장 중…";
       try {
         const payload = a.multi ? { items: [...((cur && cur.items) || []), data].slice(-4) } : data;
-        await setDoc(ref, { no: ctx.no, data: payload, at: serverTimestamp() });
+        const kept = getDraft(ctx, ctx.id); clearDraft(ctx, ctx.id); // 저장 직후 다시 그릴 때 작성 중 표시가 남지 않게 먼저 지워요
+        try { await setDoc(ref, { no: ctx.no, data: payload, at: serverTimestamp() }); }
+        catch (er2) { if (kept) setDraft(ctx, ctx.id, kept); throw er2; }
         msg.textContent = ""; toast(a.multi ? "쪽지를 붙였어요" : "제출했어요");
         if (a.multi) f.reset(), drawForm();
       } catch (er) { console.error(er); msg.textContent = errMsg(er); }
@@ -275,15 +320,23 @@ function pres(box, a, ctx) {
   box.append(el("p", { class: "lead" }, `${t}모둠 발표문이에요. 모둠원 누구나 고칠 수 있어요. 1~3주차에 낸 내용은 이미 들어가 있어요.`),
     el("div", { class: "row" }, el("a", { class: "btn ghost", href: u, target: "_blank" }, "📑 발표문 미리 보기 ↗"), el("button", { class: "btn", onclick: () => copyText(u, "발표문 링크를 복사했어요") }, "발표문 링크 복사")));
   const f = el("form", { class: "aform" }); box.append(f);
-  let cur = {}, dirty = false;
+  let cur = {}, dirty = !!getDraft(ctx, "pres");
+  const keep = () => {
+    dirty = true;
+    const d = {}; for (const p of PRES_FIELDS) { const n = f.querySelector(`[data-id="${p.id}"]`); if (n) d[p.id] = n.value; }
+    const im = f.querySelector('[data-id="useImg"]'); if (im) d.useImg = im._get()[0] || "";
+    setDraft(ctx, "pres", d);
+  };
   const draw = () => {
     f.replaceChildren(closedNote(ctx) || "");
+    const draft = getDraft(ctx, "pres"); const src = draft || cur;
+    if (draft) f.append(draftNote());
     for (const p of PRES_FIELDS) {
       const inp = p.area ? el("textarea", { rows: 2, maxlength: p.max, placeholder: p.ph || "", "data-id": p.id }) : el("input", { maxlength: p.max, placeholder: p.ph || "", "data-id": p.id, autocomplete: "off" });
-      inp.value = cur[p.id] || ""; inp.oninput = () => (dirty = true);
+      inp.value = src[p.id] || ""; inp.oninput = keep;
       f.append(el("div", { class: "field" }, el("label", { class: "flabel" }, p.label), inp));
     }
-    const imgF = fieldInput({ k: "imgs", id: "useImg", label: "사용 장면 사진 (NPC 장면 캡처)", n: 1 }, cur.useImg ? [cur.useImg] : [], () => (dirty = true));
+    const imgF = fieldInput({ k: "imgs", id: "useImg", label: "사용 장면 사진 (NPC 장면 캡처)", n: 1 }, src.useImg ? [src.useImg] : [], keep);
     f.append(imgF);
     const msg = el("p", { class: "msg" });
     f.append(el("button", { class: "btn primary big", type: "submit", disabled: !ctx.open() }, "발표문 저장"), msg);
@@ -293,8 +346,9 @@ function pres(box, a, ctx) {
       for (const p of PRES_FIELDS) data[p.id] = f.querySelector(`[data-id="${p.id}"]`).value.trim().slice(0, p.max);
       data.useImg = f.querySelector('[data-id="useImg"]')._get()[0] || "";
       msg.textContent = "저장 중…";
-      try { await setDoc(presRef(t), { ...data, by: ctx.no, at: serverTimestamp() }); dirty = false; msg.textContent = ""; toast("발표문을 저장했어요"); }
-      catch (er) { console.error(er); msg.textContent = errMsg(er); }
+      const kept = getDraft(ctx, "pres"); clearDraft(ctx, "pres"); dirty = false;
+      try { await setDoc(presRef(t), { ...data, by: ctx.no, at: serverTimestamp() }); msg.textContent = ""; toast("발표문을 저장했어요"); draw(); }
+      catch (er) { console.error(er); if (kept) setDraft(ctx, "pres", kept); dirty = true; msg.textContent = errMsg(er); }
     };
   };
   draw();

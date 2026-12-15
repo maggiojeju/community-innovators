@@ -55,6 +55,7 @@ textarea.mono{font-family:ui-monospace,monospace;font-size:13px}
 .idle{text-align:center;padding:40px 0;display:flex;flex-direction:column;align-items:center;gap:10px}
 .big-emoji{font-size:56px;margin:0}
 .closed{background:var(--red2);color:var(--red);padding:8px 12px;border-radius:10px;font-weight:700}
+.draftnote{background:#FFF3C4;color:#6B5310;padding:8px 12px;border-radius:10px;font-weight:700;margin:0 0 8px}
 .warn{background:var(--yellow);padding:8px 12px;border-radius:10px;font-weight:700}
 .msg{color:var(--red);font-weight:700;min-height:1em}
 .codebox{display:flex;align-items:center;gap:10px;background:var(--blue2);padding:12px 14px;border-radius:14px;flex-wrap:wrap}

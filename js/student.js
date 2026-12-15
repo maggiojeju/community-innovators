@@ -1,7 +1,7 @@
 import { auth, anon, getDoc, setDoc, deleteDoc, onSnapshot, serverTimestamp, signOut, stateRef, sessRef, rosterRef, teamCol, teamRef, accRef, studentRef, memberRef, respCol, errMsg } from "./fb.js";
 import { loadDeck, ACTS, syncSess } from "./deck.js";
 import { SlideView } from "./slide-view.js";
-import { renderActivity, presUrl, membersBox } from "./acts.js";
+import { renderActivity, presUrl, membersBox, clearAllDrafts } from "./acts.js";
 import { el, $, toast, maskName, nameKey, copyText } from "./ui.js";
 import { fileBox } from "./files.js";
 import { drawResults } from "./results.js";
@@ -46,6 +46,7 @@ function askName(user) {
 }
 
 async function leave() {
+  clearAllDrafts();
   try { await deleteDoc(memberRef(auth.currentUser.uid)); } catch {}
   try { localStorage.removeItem(LS); } catch {}
   await signOut(auth).catch(() => {});
