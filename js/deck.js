@@ -80,6 +80,10 @@ export const ACTS = {
       { k: "area", id: "idea", label: "이렇게 바꿨어요", ph: "예: 태양광으로 전선 없이 켜요", req: true }] },
     "model-3d": { type: "form", title: "3D 모형 3장면", pres: "모형", fields: [
       { k: "imgs", id: "img", label: "마인크래프트 캡처 (전체 모습 · 속 보기 · 사용 장면)", n: 3, labels: ["전체 모습", "속 보기", "사용 장면"], req: true }] },
+    "tm-invent": { type: "form", title: "우리 발명품 AI 모델 링크", pres: "AI", links: [["Teachable Machine 열기", "https://teachablemachine.withgoogle.com/train/image"]], fields: [
+      { k: "url", id: "url", label: "공유 가능한 링크 붙여넣기", ph: "https://teachablemachine.withgoogle.com/models/...", must: "teachablemachine.withgoogle.com/models/", req: true },
+      { k: "text", id: "what", label: "무엇과 무엇을 구별하나요? (클래스 이름)", ph: "예: 종이 / 플라스틱 / 캔", req: true },
+      { k: "area", id: "use", label: "AI가 알아보면 내 발명품은 무엇을 하나요?", ph: "예: 캔이면 캔 칸 뚜껑이 열려요" }] },
     "npc-steps": { type: "mylinks", title: "NPC에 달 링크" },
     "mc-upload-3": { type: "file", title: "3주차 월드 파일 올리기", from: [3, "mc-file"] },
     "record": { type: "form", title: "기록 사진", pres: "모형", fields: [

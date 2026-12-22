@@ -5,7 +5,7 @@ import { ACTS, ROLES } from "./deck.js";
 import { el, safeUrl, safeImg } from "./ui.js";
 import { nameOf } from "./results.js";
 
-const SRC = { mapping: [1, "mapping"], autodraw: [1, "autodraw"], tm: [1, "tm-share"], kipris: [2, "kipris-demo"], roles: [2, "roles"],
+const SRC = { mapping: [1, "mapping"], autodraw: [1, "autodraw"], tm: [1, "tm-share"], tm3: [3, "tm-invent"], kipris: [2, "kipris-demo"], roles: [2, "roles"],
   world: [2, "world-plan"], design: [2, "design-sheet"], tech: [3, "techniques"], model: [3, "model-3d"], record: [3, "record"], kz: [4, "kizzling"] };
 
 export async function loadPres(t) {
@@ -45,7 +45,7 @@ export async function loadPres(t) {
     use: [p.use1, p.use2, p.use3].filter(Boolean), useImg: safeImg(p.useImg),
     worldImg: imgs(R.world)[0] || null,
     slogan: p.slogan || "",
-    tm: R.tm.map((x) => ({ url: safeUrl(x.url), what: x.what, name: nameOf(roster, x.no) })).filter((x) => x.url),
+    tm: R.tm3.concat(R.tm).map((x) => ({ url: safeUrl(x.url), what: x.what, name: nameOf(roster, x.no) })).filter((x) => x.url),
     video: R.kz.map((x) => ({ url: safeUrl(x.url), title: x.title })).filter((x) => x.url)
   };
 }
