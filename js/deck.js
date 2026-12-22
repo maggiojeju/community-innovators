@@ -95,7 +95,7 @@ export const ACTS = {
       { k: "area", id: "use", label: "AI가 알아보면 내 발명품은 무엇을 하나요?", ph: "예: 캔이면 캔 칸 뚜껑이 열려요" }] },
     "kahoot-3": { type: "info", title: "카훗 복습", text: "kahoot.it에 들어가 화면에 뜬 게임 PIN을 넣어요.", links: [["kahoot.it 열기", "https://kahoot.it"]] },
     "npc-steps": { type: "mylinks", title: "NPC에 달 링크" },
-    "mc-upload-3": { type: "file", title: "3주차 월드 파일 올리기", from: [3, "mc-file"] },
+    "mc-upload-3": { type: "file", title: "3주차 월드 파일 올리기", from: [3, "mc-file"], help: true },
     "ai-train-test": { type: "aitrain", title: "모델학습 테스트", fields: [
       { k: "text", id: "what", label: "무엇과 무엇을 구별하나요?" },
       { k: "url", id: "url", label: "저장한 모델", btn: "저장한 모델 열기 ↗" },

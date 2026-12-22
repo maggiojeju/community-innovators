@@ -147,6 +147,11 @@ function drawRight() {
   if (S.tab === "resp") {
     if (!S.src) { R.append(el("p", { class: "muted" }, "이 슬라이드에는 제출 칸이 없어요.")); return; }
     const h = el("div"); R.append(h); drawResults(h, S.src[0], S.src[1], S.docs, { ...o, onSetTeam: (no, t) => (t ? setDoc(teamRef(no), { t, at: serverTimestamp() }) : deleteDoc(teamRef(no))).then(() => toast(t ? `${nameOf(S.roster, no)} → ${t}모둠` : "모둠 미정으로 바꿨어요")).catch((e) => toast("바꾸지 못했어요: " + e.code)), onDownload: (d) => downloadFile(S.src[0], S.src[1], d.no, d.data).catch((e) => toast("내려받지 못했어요: " + e.code)) });
+    if (actOf(S.week, slides()[cur()]?.id)?.help) { // 월드 파일과 함께 낸 "도움이 필요한 부분"
+      const hb = el("div"); R.append(el("p", { class: "flabel" }, "🙋 도움이 필요한 부분"), hb);
+      getDocs(respCol(S.src[0], "mc-help")).then((qs) => hb.replaceChildren(...(qs.empty ? [el("p", { class: "muted" }, "아직 적은 학생이 없어요")] :
+        qs.docs.sort((x, y) => x.id - y.id).map((d) => el("p", {}, el("b", {}, `${nameOf(S.roster, d.id)}: `), (d.data().data || {}).help || ""))))).catch(() => hb.append(el("p", { class: "muted" }, "불러오지 못했어요")));
+    }
     if (S.src[0] === S.week && S.docs.length) {
       R.append(el("p", { class: "flabel" }, "제출 지우기 (잘못 낸 학생)"), el("div", { class: "row wrap" }, S.docs.map((d) => el("button", { class: "btn small ghost", onclick: async () => {
         if (confirm(`${nameOf(S.roster, d.no)}의 제출을 지울까요?`)) await deleteDoc(respRef(S.src[0], S.src[1], d.no)).catch((e) => toast(e.code));

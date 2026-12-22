@@ -52,7 +52,7 @@ export function renderActivity(host, ctx) {
   const links = [...(a.links || []), ...(a.revealLinks && ctx.revealed && ctx.revealed() ? a.revealLinks : [])];
   if (links.length) host.appendChild(el("div", { class: "links" }, links.map(([t, u]) => el("a", { class: "btn link", href: u, target: "_blank", rel: "noopener" }, t + " ↗"))));
   const box = el("div", { class: "act-body" }); host.appendChild(box);
-  const R = { survey, info, team, quiz, form, account, mylinks, pres, review, aitrain, file: (b, a2, c) => fileBox(b, c, a2.from ? { w: a2.from[0], act: a2.from[1] } : {}) }[a.type];
+  const R = { survey, info, team, quiz, form, account, mylinks, pres, review, aitrain, file: (b, a2, c) => { const off = fileBox(b, c, a2.from ? { w: a2.from[0], act: a2.from[1] } : {}); if (a2.help && c.no) helpBox(b, a2.from ? a2.from[0] : 1, c); return off; } }[a.type];
   if (R) { const off = R(box, a, ctx); if (off) subs.push(off); }
   if (a.account && a.type !== "account") account(box, { which: a.account }, ctx);
   if (a.hints && ctx.no) hintBox(box, ctx); // 발문 질문 카드
@@ -210,6 +210,22 @@ function rawCollect(formEl, fields) {
   return data;
 }
 const isBlank = (d) => !Object.values(d).some((v) => (Array.isArray(v) ? v.some((x) => x != null && x !== "") : v != null && String(v).trim() !== ""));
+
+// 월드 파일을 올린 뒤 "도움이 필요한 부분" 적기(선택). resp/w{주차}__mc-help
+function helpBox(box, w, ctx) {
+  const ta = el("textarea", { rows: 3, maxlength: 500, placeholder: "예: 레드스톤 램프가 안 켜져요 / 피스톤 벽을 땅속에 넣는 방법을 모르겠어요" });
+  const st = el("span", { class: "muted" });
+  getDoc(respRef(w, "mc-help", ctx.no)).then((s) => { if (s.exists()) { ta.value = (s.data().data || {}).help || ""; st.textContent = "저장돼 있어요"; } }).catch(() => {});
+  const save = el("button", { class: "btn primary", onclick: async () => {
+    const v = ta.value.trim(); if (!v) return toast("도움이 필요한 부분을 적어 주세요");
+    save.disabled = true;
+    try { await setDoc(respRef(w, "mc-help", ctx.no), { no: String(ctx.no), data: { help: v.slice(0, 500) }, at: serverTimestamp() }); st.textContent = "저장했어요"; toast("선생님께 전달했어요"); }
+    catch (e) { toast(errMsg(e)); }
+    save.disabled = false;
+  } }, "보내기");
+  box.append(el("div", { class: "linkcard" }, el("p", { class: "flabel" }, "🙋 도움이 필요한 부분이 있나요? (선택)"),
+    el("p", { class: "muted" }, "월드를 만들다 막힌 곳, 다음 주에 선생님께 배우고 싶은 것을 적어요. 안 적어도 파일 제출은 돼요."), ta, el("div", { class: "row" }, save, st)));
+}
 
 function collect(formEl, fields, opts = {}) {
   const data = {};
