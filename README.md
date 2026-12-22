@@ -8,6 +8,7 @@ GitHub Pages(정적 파일)와 Firebase(익명·Google 로그인, Firestore)로 
 | 학생 실습 | `https://maggiojeju.github.io/community-innovators/` (단축: 숏.한국/인공지능/서귀포청소년문화의집) | 학생 |
 | 강사 관리 | `.../admin.html` | 강사 (Google 로그인) |
 | 보드 | `.../board.html` | 전자칠판 |
+| AI 모델 시험 | `.../m.html?w=4&n=번호` (번호 없이 열면 저장하지 않는 연습 화면) | 누구나 (NPC 링크용) |
 | 모둠 발표문 | `.../p.html?t=모둠번호` | 누구나 (보기 전용, NPC 링크용) |
 
 ## 수업 흐름
@@ -35,6 +36,7 @@ GitHub Pages(정적 파일)와 Firebase(익명·Google 로그인, Firestore)로 
 - `acc/{번호}`: 학생코드·키즐링·마인크래프트 계정 (그 학생과 강사만 읽기)
 - `members/{익명 uid}`: 입장한 기기의 번호 / `team/{번호}`: 모둠
 - `resp/w{주차}__{활동}/u/{번호}`: 활동 제출 (사진은 줄여서 함께 저장)
+- `resp/w4__ai-train/u/{번호}`: 태블릿에서 학습한 AI 모델 (클래스 이름과 마지막 층 숫자만, 사진은 저장하지 않음)
 - `pres/{모둠}`: 4주차에 다듬은 발표문 글
 
 ## 슬라이드 고치기
