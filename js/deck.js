@@ -93,6 +93,9 @@ export const ACTS = {
     "kahoot-3": { type: "info", title: "카훗 복습", text: "kahoot.it에 들어가 화면에 뜬 게임 PIN을 넣어요.", links: [["kahoot.it 열기", "https://kahoot.it"]] },
     "npc-steps": { type: "mylinks", title: "NPC에 달 링크" },
     "mc-upload-3": { type: "file", title: "3주차 월드 파일 올리기", from: [3, "mc-file"] },
+    "ai-train-test": { type: "aitrain", title: "모델학습 테스트", fields: [
+      { k: "text", id: "what", label: "무엇과 무엇을 구별하나요?" },
+      { k: "url", id: "url", label: "AI 모델 링크" }] },
     "record": { type: "form", title: "기록 사진", pres: "모형", fields: [
       { k: "imgs", id: "img", label: "카메라·포트폴리오 사진 (선택)", n: 2, req: true }] },
     "wrap-6": { type: "quiz", title: "3주차 마무리 퀴즈", items: [
