@@ -80,10 +80,16 @@ export const ACTS = {
       { k: "area", id: "idea", label: "이렇게 바꿨어요", ph: "예: 태양광으로 전선 없이 켜요", req: true }] },
     "model-3d": { type: "form", title: "3D 모형 3장면", pres: "모형", fields: [
       { k: "imgs", id: "img", label: "마인크래프트 캡처 (전체 모습 · 속 보기 · 사용 장면)", n: 3, labels: ["전체 모습", "속 보기", "사용 장면"], req: true }] },
-    "tm-invent": { type: "form", title: "우리 발명품 AI 모델 링크", pres: "AI", links: [["Teachable Machine 열기", "https://teachablemachine.withgoogle.com/train/image"]], fields: [
+    "tm-how": { type: "info", title: "Teachable Machine 원리", text: "클래스 정하기 → 클래스마다 사진 30장 넘게 → 모델 학습시키기 → 미리보기로 시험. 오늘은 내 물건 2가지를 구별하는 연습 모델을 만들어요.", links: [["Teachable Machine 열기", "https://teachablemachine.withgoogle.com/train/image"]] },
+    "tm-link-3": { type: "form", title: "3주차 AI 모델 링크", pres: "AI", links: [["Teachable Machine 열기", "https://teachablemachine.withgoogle.com/train/image"]], fields: [
       { k: "url", id: "url", label: "공유 가능한 링크 붙여넣기", ph: "https://teachablemachine.withgoogle.com/models/...", must: "teachablemachine.withgoogle.com/models/", req: true },
-      { k: "text", id: "what", label: "무엇과 무엇을 구별하나요? (클래스 이름)", ph: "예: 종이 / 플라스틱 / 캔", req: true },
-      { k: "area", id: "use", label: "AI가 알아보면 내 발명품은 무엇을 하나요?", ph: "예: 캔이면 캔 칸 뚜껑이 열려요" }] },
+      { k: "text", id: "what", label: "무엇과 무엇을 구별하나요?", ph: "예: 연필 / 지우개", req: true }] },
+    "ai-idea": { type: "form", title: "내 월드에 들어갈 AI 요소", fields: [
+      { k: "text", id: "where", label: "내 발명품의 어느 부품이 알아보나요?", ph: "예: 쓰레기통 뚜껑 위 카메라", req: true },
+      { k: "text", id: "what", label: "무엇과 무엇을 구별하나요? (클래스 2~3개)", ph: "예: 종이 / 플라스틱 / 캔", req: true },
+      { k: "area", id: "pics", label: "클래스마다 어떤 사진·그림이 필요할까요? (다음 주에 선생님이 출력해 와요)", ph: "예: 종이 = 신문지·종이컵 사진, 플라스틱 = 페트병 사진, 캔 = 음료 캔 사진", req: true },
+      { k: "area", id: "use", label: "AI가 알아보면 내 발명품은 무엇을 하나요?", ph: "예: 캔이면 캔 칸 뚜껑이 열려요", req: true }] },
+    "kahoot-3": { type: "info", title: "카훗 복습", text: "kahoot.it에 들어가 화면에 뜬 게임 PIN을 넣어요.", links: [["kahoot.it 열기", "https://kahoot.it"]] },
     "npc-steps": { type: "mylinks", title: "NPC에 달 링크" },
     "mc-upload-3": { type: "file", title: "3주차 월드 파일 올리기", from: [3, "mc-file"] },
     "record": { type: "form", title: "기록 사진", pres: "모형", fields: [

@@ -303,10 +303,10 @@ function mylinks(box, a, ctx) {
       el("div", { class: "row" }, el("button", { class: "btn primary", onclick: () => copyText(u, "발표문 링크를 복사했어요") }, "발표문 링크 복사"), el("a", { class: "btn ghost", href: u, target: "_blank" }, "열어 보기 ↗"))));
   } else box.append(el("p", { class: "warn" }, "모둠을 먼저 골라야 발표문 링크가 생겨요."));
   const tm = el("div"); box.append(tm);
-  Promise.all([getDoc(respRef(3, "tm-invent", ctx.no)), getDoc(respRef(1, "tm-share", ctx.no))]).then((ss) => {
+  Promise.all([getDoc(respRef(3, "tm-link-3", ctx.no)), getDoc(respRef(1, "tm-share", ctx.no))]).then((ss) => {
     const urls = ss.map((s) => (s.exists() ? safeUrl((s.data().data || {}).url) : null));
     const u = urls[0] || urls[1];
-    tm.append(u ? el("div", { class: "linkcard" }, el("p", { class: "flabel" }, urls[0] ? "🤖 우리 발명품 AI 모델 링크 (3주차)" : "🤖 내 Teachable Machine 모델 링크 (1주차)"), el("code", {}, u),
+    tm.append(u ? el("div", { class: "linkcard" }, el("p", { class: "flabel" }, urls[0] ? "🤖 3주차 AI 모델 링크" : "🤖 내 Teachable Machine 모델 링크 (1주차)"), el("code", {}, u),
       el("div", { class: "row" }, el("button", { class: "btn", onclick: () => copyText(u, "모델 링크를 복사했어요") }, "모델 링크 복사"), el("a", { class: "btn ghost", href: u, target: "_blank", rel: "noopener" }, "열어 보기 ↗")))
       : el("p", { class: "muted" }, "아직 낸 Teachable Machine 링크가 없어요."));
   }).catch(() => {});

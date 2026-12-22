@@ -5,7 +5,7 @@ import { ACTS, ROLES } from "./deck.js";
 import { el, safeUrl, safeImg } from "./ui.js";
 import { nameOf } from "./results.js";
 
-const SRC = { mapping: [1, "mapping"], autodraw: [1, "autodraw"], tm: [1, "tm-share"], tm3: [3, "tm-invent"], kipris: [2, "kipris-demo"], roles: [2, "roles"],
+const SRC = { mapping: [1, "mapping"], autodraw: [1, "autodraw"], tm: [1, "tm-share"], tm3: [3, "tm-link-3"], kipris: [2, "kipris-demo"], roles: [2, "roles"],
   world: [2, "world-plan"], design: [2, "design-sheet"], tech: [3, "techniques"], model: [3, "model-3d"], record: [3, "record"], kz: [4, "kizzling"] };
 
 export async function loadPres(t) {
