@@ -87,7 +87,7 @@ function drawAll() {
   $("#slist").replaceChildren(...list.map((s, i) => {
     const a = actOf(S.week, s.id);
     return el("li", { class: i === c ? "on" : "", onclick: () => goto(i) }, el("span", { class: "n" }, String(i + 1)), el("span", { class: "t" }, s.title),
-      a ? el("span", { class: "badge" + ((S.sess.closed || {})[s.id] ? " off" : "") }, a.type === "quiz" ? "퀴즈" : a.type === "form" ? "제출" : a.type === "survey" ? "설문" : "웹앱") : null);
+      a ? el("span", { class: "badge" + ((S.sess.closed || {})[s.id] ? " off" : "") }, a.type === "quiz" ? "퀴즈" : a.type === "form" || a.type === "aitrain" ? "제출" : a.type === "survey" ? "설문" : "웹앱") : null);
   }));
   const on = $("#slist .on"); if (on) on.scrollIntoView({ block: "nearest" });
   if (!slide) return;

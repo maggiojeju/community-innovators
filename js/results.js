@@ -55,7 +55,7 @@ export function drawResults(host, w, id, docs, o = {}) {
     if (o.onDownload) host.append(el("p", { class: "flabel" }, "내려받기"), el("div", { class: "row wrap" }, docs.map((d) => el("button", { class: "btn small", onclick: () => o.onDownload(d) }, `⬇ ${nameOf(roster, d.no)}`))));
     return;
   }
-  if (a.type !== "form") return;
+  if (a.type !== "form" && a.type !== "aitrain") return;
   const entries = [];
   for (const d of docs) {
     const data = d.data || {};

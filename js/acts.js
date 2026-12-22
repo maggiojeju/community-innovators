@@ -5,6 +5,7 @@ import { drawResults } from "./results.js";
 import { watchMembers, saveMembers } from "./members.js";
 import { hintBox } from "./hints.js";
 import { fileBox } from "./files.js";
+import { openTrainer } from "./ai-train.js";
 import { el, toast, safeUrl, safeImg, resizeImage, copyText, lightbox } from "./ui.js";
 
 // 작성 중인 내용(아직 제출 전) 보관: 선생님이 슬라이드를 넘겨도 사라지지 않게.
@@ -32,6 +33,8 @@ export function clearAllDrafts() {
 }
 const draftNote = () => el("p", { class: "draftnote" }, "✏️ 아직 제출하지 않은 작성 중인 내용이에요. 다 쓰면 제출 버튼을 눌러요.");
 
+// 저장한 AI 모델을 여는 주소. NPC 버튼에도 달아요.
+export const modelUrl = (w, no) => new URL(`m.html?w=${w}&n=${no}`, location.href).href;
 export const presUrl = (t) => new URL(`p.html?t=${t}`, location.href).href.replace(/index\.html/, "");
 
 // ctx: { w, id, no, name, open(), revealed(), team(), nTeams(), roster(), teamMap(), acc() }
@@ -49,7 +52,7 @@ export function renderActivity(host, ctx) {
   const links = [...(a.links || []), ...(a.revealLinks && ctx.revealed && ctx.revealed() ? a.revealLinks : [])];
   if (links.length) host.appendChild(el("div", { class: "links" }, links.map(([t, u]) => el("a", { class: "btn link", href: u, target: "_blank", rel: "noopener" }, t + " ↗"))));
   const box = el("div", { class: "act-body" }); host.appendChild(box);
-  const R = { survey, info, team, quiz, form, account, mylinks, pres, review, file: (b, a2, c) => fileBox(b, c, a2.from ? { w: a2.from[0], act: a2.from[1] } : {}) }[a.type];
+  const R = { survey, info, team, quiz, form, account, mylinks, pres, review, aitrain, file: (b, a2, c) => fileBox(b, c, a2.from ? { w: a2.from[0], act: a2.from[1] } : {}) }[a.type];
   if (R) { const off = R(box, a, ctx); if (off) subs.push(off); }
   if (a.account && a.type !== "account") account(box, { which: a.account }, ctx);
   if (a.hints && ctx.no) hintBox(box, ctx); // 발문 질문 카드
@@ -285,6 +288,33 @@ function form(box, a, ctx) {
   return () => { off1(); off2(); };
 }
 
+// AI 가르치기: 3주차에 쓴 AI 요소를 보여 주고, 버튼을 누르면 학습 화면이 열려요.
+function aitrain(box, a, ctx) {
+  const ref = respRef(ctx.w, ctx.id, ctx.no);
+  const idea = el("div"), mine = el("div"), res = el("div", { class: "others" });
+  let first = [];
+  const btn = el("button", { class: "btn primary big", type: "button", onclick: () => openTrainer({ key: `${ctx.no}|${ctx.w}`, first, err: errMsg,
+    save: async (d) => { const url = modelUrl(ctx.w, ctx.no); await setDoc(ref, { no: ctx.no, data: { ...d, url }, at: serverTimestamp() }); return url; } }) }, "🤖 AI 가르치기 시작");
+  box.append(closedNote(ctx) || "", idea, el("ol", { class: "steps" }, el("li", {}, "클래스 이름을 써요"), el("li", {}, "출력한 그림을 비추고 버튼을 꾹 눌러 20장 넘게 찍어요"), el("li", {}, "[학습하기]를 누르고 카메라로 시험해요"), el("li", {}, "[저장하고 링크 만들기]를 눌러요")), btn, mine, res);
+  getDoc(respRef(3, "ai-idea", ctx.no)).then((s) => {
+    const d = s.exists() ? s.data().data || {} : {}; if (!d.what) return;
+    first = String(d.what).split(/[\/,·]| 와 | 과 /).map((x) => x.trim().slice(0, 20)).filter(Boolean).slice(0, 4);
+    if (first.length < 2) first = [];
+    idea.append(el("div", { class: "hintcard" }, el("h3", {}, "지난주에 내가 쓴 AI 요소"), el("p", {}, `구별할 것: ${d.what}`), d.use ? el("p", {}, `알아보면: ${d.use}`) : null));
+  }).catch(() => {});
+  const off1 = onSnapshot(ref, (s) => {
+    const d = s.exists() ? s.data().data || {} : {}, u = safeUrl(d.url);
+    btn.textContent = u ? "🤖 다시 가르치기" : "🤖 AI 가르치기 시작";
+    mine.replaceChildren(u ? el("div", { class: "linkcard" }, el("p", { class: "flabel" }, `✅ 저장한 모델: ${d.what || ""}`), el("code", {}, u),
+      el("div", { class: "row" }, el("button", { class: "btn", onclick: () => copyText(u, "모델 링크를 복사했어요") }, "링크 복사"), el("a", { class: "btn ghost", href: u, target: "_blank", rel: "noopener" }, "열어 보기 ↗"))) : "");
+  }, () => {});
+  const off2 = onSnapshot(respCol(ctx.w, ctx.id), (qs) => {
+    const h = el("div"); res.replaceChildren(el("p", { class: "flabel" }, "친구들의 AI"), h);
+    drawResults(h, ctx.w, ctx.id, qs.docs.map((d) => ({ no: d.id, ...d.data() })), { roster: ctx.roster(), teamMap: ctx.teamMap(), nTeams: ctx.nTeams(), compact: true, myTeam: ctx.team() });
+  }, () => {});
+  return () => { off1(); off2(); };
+}
+
 function account(box, a, ctx) {
   const acc = ctx.acc() || {};
   const id = a.which === "kz" ? acc.kz_id : acc.mc_id, pw = a.which === "kz" ? acc.kz_pw : acc.mc_pw;
@@ -304,12 +334,12 @@ function mylinks(box, a, ctx) {
       el("div", { class: "row" }, el("button", { class: "btn primary", onclick: () => copyText(u, "발표문 링크를 복사했어요") }, "발표문 링크 복사"), el("a", { class: "btn ghost", href: u, target: "_blank" }, "열어 보기 ↗"))));
   } else box.append(el("p", { class: "warn" }, "모둠을 먼저 골라야 발표문 링크가 생겨요."));
   const tm = el("div"); box.append(tm);
-  Promise.all([getDoc(respRef(3, "tm-link-3", ctx.no)), getDoc(respRef(1, "tm-share", ctx.no))]).then((ss) => {
+  Promise.all([getDoc(respRef(4, "ai-train", ctx.no)), getDoc(respRef(3, "tm-link-3", ctx.no)), getDoc(respRef(1, "tm-share", ctx.no))]).then((ss) => {
     const urls = ss.map((s) => (s.exists() ? safeUrl((s.data().data || {}).url) : null));
-    const u = urls[0] || urls[1];
-    tm.append(u ? el("div", { class: "linkcard" }, el("p", { class: "flabel" }, urls[0] ? "🤖 3주차 AI 모델 링크" : "🤖 내 Teachable Machine 모델 링크 (1주차)"), el("code", {}, u),
+    const k = urls.findIndex(Boolean), u = urls[k];
+    tm.append(u ? el("div", { class: "linkcard" }, el("p", { class: "flabel" }, ["🤖 내 발명품 AI 모델 링크", "🤖 3주차 AI 모델 링크", "🤖 내 Teachable Machine 모델 링크 (1주차)"][k]), el("code", {}, u),
       el("div", { class: "row" }, el("button", { class: "btn", onclick: () => copyText(u, "모델 링크를 복사했어요") }, "모델 링크 복사"), el("a", { class: "btn ghost", href: u, target: "_blank", rel: "noopener" }, "열어 보기 ↗")))
-      : el("p", { class: "muted" }, "아직 낸 Teachable Machine 링크가 없어요."));
+      : el("p", { class: "muted" }, "아직 저장한 AI 모델 링크가 없어요."));
   }).catch(() => {});
   box.append(el("p", { class: "muted" }, "NPC 편집 → 고급 설정 → URL 추가 → 주소 칸에 붙여넣기 → 버튼 이름 쓰기"));
 }

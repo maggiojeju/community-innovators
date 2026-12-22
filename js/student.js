@@ -5,6 +5,7 @@ import { renderActivity, presUrl, membersBox, clearAllDrafts } from "./acts.js";
 import { el, $, toast, maskName, nameKey, copyText } from "./ui.js";
 import { fileBox, giftBox, GIFT } from "./files.js";
 import { drawResults } from "./results.js";
+import { clearTrainer } from "./ai-train.js";
 
 const S = { no: null, name: "", week: 1, curWeek: 0, nTeams: 0, sess: { current: 0, step: 0 }, view: 0, follow: true, deck: null, roster: [], teamMap: {}, acc: null, actKey: "", cleanup: () => {}, unsess: () => {} };
 const LS = "ci-name";
@@ -47,7 +48,7 @@ function askName(user) {
 }
 
 async function leave() {
-  clearAllDrafts();
+  clearAllDrafts(); clearTrainer();
   try { await deleteDoc(memberRef(auth.currentUser.uid)); } catch {}
   try { localStorage.removeItem(LS); } catch {}
   if (auth.currentUser && auth.currentUser.isAnonymous) await signOut(auth).catch(() => {}); // 강사 계정은 로그아웃하지 않아요
@@ -173,7 +174,7 @@ function openSee() {
   for (let w = 1; w <= S.curWeek; w++) {
     const list = S.deck.weeks[w] || [];
     const upto = w === S.week ? (live() ? (S.sess.current || 0) : -1) : w < S.curWeek ? list.length - 1 : -1;
-    list.forEach((s, i) => { const a = (ACTS[w] || {})[s.id]; if (i <= upto && a && a.type === "form") items.push({ w, id: s.id, a }); });
+    list.forEach((s, i) => { const a = (ACTS[w] || {})[s.id]; if (i <= upto && a && (a.type === "form" || a.type === "aitrain")) items.push({ w, id: s.id, a }); });
   }
   if (!items.length) card.append(el("p", { class: "muted" }, "아직 볼 수 있는 제출이 없어요."));
   const sel = el("select", { class: "sel big" }, ...items.map((it, k) => el("option", { value: k }, `${it.w}주차 · ${it.a.title}`)));

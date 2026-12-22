@@ -9,6 +9,7 @@ export const ROLES = ["① 월드 지기", "② 마을 건축가", "③ 발명 �
 // 활동 종류
 // form: 글·선택·링크·사진 칸을 자유롭게 묶은 제출 칸 (fields)
 // quiz: 객관식·OX (items, 정답은 강사가 공개)
+// aitrain: 웹앱 안에서 AI 모델 학습 (ai-train.js). 결과는 form처럼 fields로 보여요
 // survey: 학생코드 복사 + 설문 링크
 // team: 내 모둠 고르기 / account: 계정 보기 / mylinks: 내 링크 모아 복사
 // pres: 모둠 발표문 다듬기 / review: 지난주 제출물 다시 보기 / info: 안내만
@@ -99,6 +100,9 @@ export const ACTS = {
       { q: "Q3. 인터넷 사진을 마인크래프트 안에 바로 붙일 수 있다", opts: OX, answer: 1 }] }
   },
   4: {
+    "ai-train": { type: "aitrain", title: "내 발명품 AI 가르치기", pres: "AI", fields: [
+      { k: "text", id: "what", label: "무엇과 무엇을 구별하나요?" },
+      { k: "url", id: "url", label: "AI 모델 링크" }] },
     "world-done": { type: "info", title: "월드 완성", text: "월드 지기·마을 건축가는 월드를, 특허 탐정·기록 감독은 웹앱 발표문을 동시에 다듬어요.", pres: true },
     "npc7-steps": { type: "mylinks", title: "NPC에 달 링크" },
     "pres-make": { type: "pres", title: "발표문 다듬기" },
