@@ -1,4 +1,4 @@
-// m.html?w=4&n=3 → 저장된 모델을 카메라로 시험하는 화면 (보기 전용)
+// m.html?w=4&n=3 (w=3은 3주차 모델학습 테스트) → 저장된 모델을 카메라로 시험하는 화면 (보기 전용)
 // m.html (번호 없이) → 저장하지 않는 연습 화면. 태블릿에서 되는지 볼 때 써요.
 import { el, $ } from "./ui.js";
 
@@ -10,7 +10,7 @@ async function view() {
   const { loadNet, embed, predict, unpack } = await import("./ai-core.js");
   const { camera, bars } = await import("./ai-cam.js");
   await anon();
-  const s = await getDoc(respRef(w, "ai-train", n));
+  const s = await getDoc(respRef(w, w === "3" ? "ai-train-test" : "ai-train", n));
   const d = s.exists() ? s.data().data || {} : {};
   if (!Array.isArray(d.labels) || !d.model) { host.textContent = "아직 저장된 AI 모델이 없어요."; return; }
   const labels = d.labels.map(String), m = unpack(d.model, labels.length);
