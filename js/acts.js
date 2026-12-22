@@ -208,7 +208,7 @@ function rawCollect(formEl, fields) {
 }
 const isBlank = (d) => !Object.values(d).some((v) => (Array.isArray(v) ? v.some((x) => x != null && x !== "") : v != null && String(v).trim() !== ""));
 
-function collect(formEl, fields) {
+function collect(formEl, fields, opts = {}) {
   const data = {};
   for (const f of fields) {
     const n = formEl.querySelector(`[data-id="${f.id}"]`);
@@ -226,6 +226,7 @@ function collect(formEl, fields) {
       data[f.id] = u;
     }
   }
+  if (opts.anyOne && Object.values(data).every((v) => v == null || v === "" || (Array.isArray(v) && !v.some((x) => x != null && x !== "")))) return { err: "한 칸 이상 써 주세요." };
   return { data };
 }
 
@@ -249,7 +250,7 @@ function form(box, a, ctx) {
     f.append(btn, msg);
     f.onsubmit = async (e) => {
       e.preventDefault();
-      const { data, err } = collect(f, a.fields);
+      const { data, err } = collect(f, a.fields, a);
       if (err) { msg.textContent = err; return; }
       btn.disabled = true; msg.textContent = "저장 중…";
       try {

@@ -84,11 +84,11 @@ export const ACTS = {
     "tm-link-3": { type: "form", title: "3주차 AI 모델 링크", pres: "AI", links: [["Teachable Machine 열기", "https://teachablemachine.withgoogle.com/train/image"]], fields: [
       { k: "url", id: "url", label: "공유 가능한 링크 붙여넣기 (태블릿에서 안 열리면 비워도 돼요)", ph: "https://teachablemachine.withgoogle.com/models/...", must: "teachablemachine.withgoogle.com/models/" },
       { k: "text", id: "what", label: "무엇과 무엇을 구별하나요?", ph: "예: 연필 / 지우개", req: true }] },
-    "ai-idea": { type: "form", title: "내 월드에 들어갈 AI 요소", fields: [
-      { k: "text", id: "where", label: "내 발명품의 어느 부품이 알아보나요?", ph: "예: 쓰레기통 뚜껑 위 카메라", req: true },
-      { k: "text", id: "what", label: "무엇과 무엇을 구별하나요? (클래스 2~3개)", ph: "예: 종이 / 플라스틱 / 캔", req: true },
-      { k: "area", id: "pics", label: "클래스마다 어떤 사진·그림이 필요할까요? (다음 주에 선생님이 출력해 와요)", ph: "예: 종이 = 신문지·종이컵 사진, 플라스틱 = 페트병 사진, 캔 = 음료 캔 사진", req: true },
-      { k: "area", id: "use", label: "AI가 알아보면 내 발명품은 무엇을 하나요?", ph: "예: 캔이면 캔 칸 뚜껑이 열려요", req: true }] },
+    "ai-idea": { type: "form", title: "내 월드에 들어갈 AI 요소", anyOne: true, fields: [
+      { k: "text", id: "where", label: "내 발명품의 어느 부품이 알아보나요?", ph: "예: 쓰레기통 뚜껑 위 카메라" },
+      { k: "text", id: "what", label: "무엇과 무엇을 구별하나요? (클래스 2~3개)", ph: "예: 종이 / 플라스틱 / 캔" },
+      { k: "area", id: "pics", label: "클래스마다 어떤 사진·그림이 필요할까요? (다음 주에 선생님이 출력해 와요)", ph: "예: 종이 = 신문지·종이컵 사진, 플라스틱 = 페트병 사진, 캔 = 음료 캔 사진" },
+      { k: "area", id: "use", label: "AI가 알아보면 내 발명품은 무엇을 하나요?", ph: "예: 캔이면 캔 칸 뚜껑이 열려요" }] },
     "kahoot-3": { type: "info", title: "카훗 복습", text: "kahoot.it에 들어가 화면에 뜬 게임 PIN을 넣어요.", links: [["kahoot.it 열기", "https://kahoot.it"]] },
     "npc-steps": { type: "mylinks", title: "NPC에 달 링크" },
     "mc-upload-3": { type: "file", title: "3주차 월드 파일 올리기", from: [3, "mc-file"] },
