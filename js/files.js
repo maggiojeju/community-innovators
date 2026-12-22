@@ -61,3 +61,16 @@ export function fileBox(box, ctx, { w = WORLD.w, act = WORLD.act } = {}) {
   }, () => {});
 }
 export { fmtTime };
+
+// 선생님이 학생 한 명에게 보내는 파일(예: 고쳐 준 월드). 그 학생과 강사만 내려받아요.
+export const GIFT = { w: 3, act: "gift" };
+export function giftBox(box, no) {
+  const wrap = el("div"); box.append(wrap);
+  return onSnapshot(respRef(GIFT.w, GIFT.act, no), (s) => {
+    const d = s.exists() ? s.data() : null;
+    wrap.replaceChildren(...(d ? [el("div", { class: "linkcard" }, el("p", { class: "flabel" }, "📥 선생님이 보낸 파일"),
+      el("p", {}, el("b", {}, d.data.name), ` (${fmtSize(d.data.size)}) · ${fmtTime(d.at)}`),
+      el("button", { class: "btn primary", onclick: () => downloadFile(GIFT.w, GIFT.act, no, d.data).then(() => toast("내려받았어요. 파일을 열면 마인크래프트로 들어가요")).catch((e) => toast(errMsg(e))) }, "📥 내려받기"),
+      el("p", { class: "muted" }, "내려받은 .mcworld 파일을 두 번 누르면(태블릿은 파일 앱에서 열기) 마인크래프트 내 세계에 들어가요"))] : []));
+  }, () => {});
+}

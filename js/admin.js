@@ -5,7 +5,7 @@ import { loadDeck, actOf, responds, srcOf, ACTS } from "./deck.js";
 import { SlideView } from "./slide-view.js";
 import { drawResults, drawParticipation, drawTeams, nameOf } from "./results.js";
 import { el, $, toast, maskName, nameKey, teamColor, copyText } from "./ui.js";
-import { downloadFile } from "./files.js";
+import { downloadFile, uploadFile, GIFT, fmtSize } from "./files.js";
 
 const S = { week: 1, nTeams: 0, sess: { current: 0, step: 0 }, roster: [], teamMap: {}, pres: {}, docs: [], tab: "resp", key: null, unsub: () => {}, unsess: () => {} };
 const slides = () => S.deck.weeks[S.week] || [];
@@ -304,6 +304,22 @@ async function saveRoster(text, msg) {
 }
 
 function toolsTab(R) {
+  // 학생 한 명에게 파일 보내기(고쳐 준 월드 등). 그 학생과 강사만 내려받아요.
+  const gsel = el("select", {}, el("option", { value: "" }, "학생 고르기"), ...(S.roster || []).map((r) => el("option", { value: r.no }, `${r.no}번 ${r.name}`)));
+  const ginp = el("input", { type: "file", hidden: true });
+  const glist = el("div");
+  const drawGifts = () => getDocs(respCol(GIFT.w, GIFT.act)).then((qs) => glist.replaceChildren(...(qs.empty ? [el("p", { class: "muted" }, "보낸 파일이 없어요")] :
+    qs.docs.map((d) => el("p", {}, `${d.id}번 ${nameOf(S.roster, d.id)} · ${d.data().data.name} (${fmtSize(d.data().data.size)})`))))).catch(() => {});
+  const gbtn = el("button", { class: "btn small", onclick: () => { if (!gsel.value) return toast("받을 학생을 먼저 골라 주세요"); ginp.click(); } }, "파일 골라 보내기");
+  ginp.onchange = async () => {
+    const f = ginp.files[0]; ginp.value = ""; if (!f || !gsel.value) return;
+    gbtn.disabled = true; gbtn.textContent = "보내는 중…";
+    try { await uploadFile(GIFT.w, GIFT.act, gsel.value, f); toast(`${gsel.value}번에게 보냈어요`); drawGifts(); } catch (e) { toast("보내지 못했어요: " + (e.code || e.message)); }
+    gbtn.disabled = false; gbtn.textContent = "파일 골라 보내기";
+  };
+  R.append(el("p", { class: "flabel" }, "📥 학생에게 파일 보내기 (그 학생 🧱 월드 파일 창에 내려받기 버튼이 생겨요 · 다시 보내면 바뀌어요)"),
+    el("div", { class: "row wrap" }, gsel, gbtn, ginp), glist);
+  drawGifts();
   for (const w of [4, 3, 2, 1]) {
     const wf = el("div"); R.append(el("p", { class: "flabel" }, `🧱 ${w}주차 학생 월드 파일` + (w === 1 ? " (연습 월드)" : "")), wf);
     getDocs(respCol(w, "mc-file")).then((qs) => {

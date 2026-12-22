@@ -1,9 +1,9 @@
-import { auth, anon, getDoc, setDoc, deleteDoc, onSnapshot, serverTimestamp, signOut, stateRef, sessRef, rosterRef, teamCol, teamRef, accRef, studentRef, memberRef, respCol, errMsg } from "./fb.js";
+import { auth, anon, getDoc, setDoc, deleteDoc, onSnapshot, serverTimestamp, signOut, stateRef, sessRef, rosterRef, teamCol, teamRef, accRef, studentRef, memberRef, respCol, respRef, errMsg } from "./fb.js";
 import { loadDeck, ACTS, syncSess } from "./deck.js";
 import { SlideView } from "./slide-view.js";
 import { renderActivity, presUrl, membersBox, clearAllDrafts } from "./acts.js";
 import { el, $, toast, maskName, nameKey, copyText } from "./ui.js";
-import { fileBox } from "./files.js";
+import { fileBox, giftBox, GIFT } from "./files.js";
 import { drawResults } from "./results.js";
 
 const S = { no: null, name: "", week: 1, curWeek: 0, nTeams: 0, sess: { current: 0, step: 0 }, view: 0, follow: true, deck: null, roster: [], teamMap: {}, acc: null, actKey: "", cleanup: () => {}, unsess: () => {} };
@@ -60,6 +60,10 @@ function start(no, name) {
   $("#me").textContent = `🕵️ ${name} · 내 정보`;
   $("#me").onclick = openDrawer;
   $("#worldbtn").onclick = openWorld;
+  onSnapshot(respRef(GIFT.w, GIFT.act, no), (g) => { // 선생님이 보낸 파일이 있으면 버튼에 표시
+    $("#worldbtn").textContent = g.exists() ? "🧱 월드 파일 📥" : "🧱 월드 파일";
+    if (g.exists() && !S.giftTold) { S.giftTold = true; toast("선생님이 보낸 파일이 있어요. 🧱 월드 파일을 눌러 보세요"); }
+  }, () => {});
   $("#seebtn").onclick = openSee;
   $("#out").onclick = () => { if (confirm("나갈까요? 다음 친구가 자기 이름으로 들어올 수 있어요.")) leave(); };
   $("#myteam").onchange = async (e) => {
@@ -192,7 +196,9 @@ function openWorld() {
   // 주차마다 따로 저장해요 (다음 주에 올려도 지난주 파일은 남아요).
   const w = Math.min(4, Math.max(1, S.week || 1));
   const d = $("#drawer"); const card = el("div", { class: "drawer-card" }, el("h2", {}, `🧱 ${w}주차 월드 파일 올리기`));
-  const off = fileBox(card, { no: S.no }, { w, act: "mc-file" });
+  const offG = giftBox(card, S.no);
+  const off0 = fileBox(card, { no: S.no }, { w, act: "mc-file" });
+  const off = () => { offG(); off0(); };
   card.append(el("button", { class: "btn", onclick: () => { off(); d.hidden = true; } }, "닫기"));
   d.replaceChildren(card); d.hidden = false;
   d.onclick = (e) => { if (e.target === d) { off(); d.hidden = true; } };
