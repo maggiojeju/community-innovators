@@ -81,6 +81,7 @@ export const ACTS = {
     "model-3d": { type: "form", title: "3D 모형 3장면", pres: "모형", fields: [
       { k: "imgs", id: "img", label: "마인크래프트 캡처 (전체 모습 · 속 보기 · 사용 장면)", n: 3, labels: ["전체 모습", "속 보기", "사용 장면"], req: true }] },
     "npc-steps": { type: "mylinks", title: "NPC에 달 링크" },
+    "mc-upload-3": { type: "file", title: "3주차 월드 파일 올리기", from: [3, "mc-file"] },
     "record": { type: "form", title: "기록 사진", pres: "모형", fields: [
       { k: "imgs", id: "img", label: "카메라·포트폴리오 사진 (선택)", n: 2, req: true }] },
     "wrap-6": { type: "quiz", title: "3주차 마무리 퀴즈", items: [

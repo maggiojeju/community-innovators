@@ -304,8 +304,8 @@ async function saveRoster(text, msg) {
 }
 
 function toolsTab(R) {
-  for (const w of [2, 1]) {
-    const wf = el("div"); R.append(el("p", { class: "flabel" }, `🧱 ${w}주차 학생 월드 파일` + (w === 1 ? " (연습 월드)" : " (3·4주차에도 이 칸에 다시 올려요)")), wf);
+  for (const w of [4, 3, 2, 1]) {
+    const wf = el("div"); R.append(el("p", { class: "flabel" }, `🧱 ${w}주차 학생 월드 파일` + (w === 1 ? " (연습 월드)" : "")), wf);
     getDocs(respCol(w, "mc-file")).then((qs) => {
       const docs = qs.docs.map((d) => ({ no: d.id, ...d.data() }));
       drawResults(wf, w, "mc-file", docs, { roster: S.roster, showTest: true, onDownload: (d) => downloadFile(w, "mc-file", d.no, d.data).catch((e) => toast("내려받지 못했어요: " + e.code)) });
