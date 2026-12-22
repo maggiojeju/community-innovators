@@ -29,7 +29,7 @@ function cardFor(a, d, who) {
     else if (f.k === "imgs") {
       const imgs = (Array.isArray(v) ? v : []).map(safeImg).filter(Boolean);
       if (imgs.length) c.append(el("div", { class: "rimgs" }, imgs.map((s) => el("img", { src: s, alt: f.label, onclick: () => lightbox(s) }))));
-    } else if (f.k === "url") { const u = safeUrl(v); if (u) c.append(el("a", { class: "btn small", href: u, target: "_blank", rel: "noopener" }, "열기 ↗")); }
+    } else if (f.k === "url") { const u = safeUrl(v); if (u) c.append(el("a", { class: "btn small", href: u, target: "_blank", rel: "noopener" }, f.btn || "열기 ↗")); }
     else c.append(el("p", { class: f.k === "area" ? "rtext" : "rline" }, fields.length > 1 && f.k !== "area" && f.id !== "place" ? `${f.label.replace(/\s*\(.*\)/, "").replace(/\?$/, "")}: ${v}` : v));
   }
   c.append(el("p", { class: "rwho" }, who));

@@ -13,6 +13,9 @@ export const ROLES = ["① 월드 지기", "② 마을 건축가", "③ 발명 �
 // survey: 학생코드 복사 + 설문 링크
 // team: 내 모둠 고르기 / account: 계정 보기 / mylinks: 내 링크 모아 복사
 // pres: 모둠 발표문 다듬기 / review: 지난주 제출물 다시 보기 / info: 안내만
+// 모델 링크로 받을 주소: 티처블 머신 또는 우리 웹앱에서 학습한 모델(m.html)
+export const MODEL_LINKS = ["teachablemachine.withgoogle.com/models/", "/m.html?w="];
+
 export const ACTS = {
   1: {
     "survey-pre": { type: "survey", title: "사전 설문", kind: "사전" },
@@ -83,7 +86,7 @@ export const ACTS = {
       { k: "imgs", id: "img", label: "마인크래프트 캡처 (전체 모습 · 속 보기 · 사용 장면)", n: 3, labels: ["전체 모습", "속 보기", "사용 장면"], req: true }] },
     "tm-how": { type: "info", title: "Teachable Machine 원리", text: "클래스 정하기 → 클래스마다 사진 30장 넘게 → 모델 학습시키기 → 미리보기로 시험. 오늘은 내 물건 2가지를 구별하는 연습 모델을 만들어요.", links: [["Teachable Machine 열기", "https://teachablemachine.withgoogle.com/train/image"]] },
     "tm-link-3": { type: "form", title: "3주차 AI 모델 링크", pres: "AI", links: [["Teachable Machine 열기", "https://teachablemachine.withgoogle.com/train/image"]], fields: [
-      { k: "url", id: "url", label: "공유 가능한 링크 붙여넣기 (태블릿에서 안 열리면 비워도 돼요)", ph: "https://teachablemachine.withgoogle.com/models/...", must: "teachablemachine.withgoogle.com/models/" },
+      { k: "url", id: "url", label: "공유 가능한 링크 붙여넣기 (태블릿에서 안 열리면 비워도 돼요)", ph: "https://teachablemachine.withgoogle.com/models/...", must: MODEL_LINKS },
       { k: "text", id: "what", label: "무엇과 무엇을 구별하나요?", ph: "예: 연필 / 지우개", req: true }] },
     "ai-idea": { type: "form", title: "내 월드에 들어갈 AI 요소", anyOne: true, fields: [
       { k: "text", id: "where", label: "내 발명품의 어느 부품이 알아보나요?", ph: "예: 쓰레기통 뚜껑 위 카메라" },
@@ -95,7 +98,8 @@ export const ACTS = {
     "mc-upload-3": { type: "file", title: "3주차 월드 파일 올리기", from: [3, "mc-file"] },
     "ai-train-test": { type: "aitrain", title: "모델학습 테스트", fields: [
       { k: "text", id: "what", label: "무엇과 무엇을 구별하나요?" },
-      { k: "url", id: "url", label: "AI 모델 링크" }] },
+      { k: "url", id: "url", label: "저장한 모델", btn: "저장한 모델 열기 ↗" },
+      { k: "url", id: "sent", label: "제출한 링크", btn: "🔗 제출한 링크 열기 ↗" }] },
     "record": { type: "form", title: "기록 사진", pres: "모형", fields: [
       { k: "imgs", id: "img", label: "카메라·포트폴리오 사진 (선택)", n: 2, req: true }] },
     "wrap-6": { type: "quiz", title: "3주차 마무리 퀴즈", items: [
@@ -105,7 +109,8 @@ export const ACTS = {
   4: {
     "ai-train": { type: "aitrain", title: "내 발명품 AI 가르치기", pres: "AI", fields: [
       { k: "text", id: "what", label: "무엇과 무엇을 구별하나요?" },
-      { k: "url", id: "url", label: "AI 모델 링크" }] },
+      { k: "url", id: "url", label: "저장한 모델", btn: "저장한 모델 열기 ↗" },
+      { k: "url", id: "sent", label: "제출한 링크", btn: "🔗 제출한 링크 열기 ↗" }] },
     "world-done": { type: "info", title: "월드 완성", text: "월드 지기·마을 건축가는 월드를, 특허 탐정·기록 감독은 웹앱 발표문을 동시에 다듬어요.", pres: true },
     "npc7-steps": { type: "mylinks", title: "NPC에 달 링크" },
     "pres-make": { type: "pres", title: "발표문 다듬기" },

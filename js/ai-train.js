@@ -104,7 +104,7 @@ export function openTrainer(o) {
       foot.replaceChildren(el("p", { class: "lead" }, "학습 끝! 카메라로 비춰서 시험해 봐요. 틀리면 그 사진을 더 찍고 다시 학습해요."),
         o.save ? save : el("p", { class: "muted" }, "연습 화면이라 저장하지 않아요."),
         st.url ? el("div", { class: "linkcard" }, el("p", { class: "flabel" }, "🔗 내 AI 모델 링크"), el("code", {}, st.url),
-          el("div", { class: "row" }, el("button", { class: "btn", type: "button", onclick: () => copyText(st.url, "모델 링크를 복사했어요") }, "링크 복사"), el("a", { class: "btn ghost", href: st.url, target: "_blank", rel: "noopener" }, "열어 보기 ↗"))) : "");
+          el("div", { class: "row" }, el("button", { class: "btn", type: "button", onclick: () => copyText(st.url, "모델 링크를 복사했어요") }, "링크 복사"), el("a", { class: "btn ghost", href: st.url, target: "_blank", rel: "noopener" }, "열어 보기 ↗")), el("p", { class: "muted" }, "[링크 복사] → [닫기] → '내 AI 모델 링크 제출' 칸에 붙여넣고 제출해요.")) : "");
       return;
     }
     const y = why();

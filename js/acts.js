@@ -1,6 +1,6 @@
 // 학생 화면 오른쪽 활동 칸
 import { db, doc, getDoc, setDoc, deleteDoc, onSnapshot, serverTimestamp, respRef, respCol, teamRef, accRef, presRef, errMsg } from "./fb.js";
-import { actOf, SURVEY_URL } from "./deck.js";
+import { actOf, SURVEY_URL, MODEL_LINKS } from "./deck.js";
 import { drawResults } from "./results.js";
 import { watchMembers, saveMembers } from "./members.js";
 import { hintBox } from "./hints.js";
@@ -225,7 +225,8 @@ function collect(formEl, fields, opts = {}) {
     if (f.k === "url" && v) {
       const u = safeUrl(v);
       if (!u) return { err: "링크는 https:// 로 시작해야 해요." };
-      if (f.must && !u.includes(f.must)) return { err: `'${f.must}' 가 들어간 공유 링크를 붙여넣어 주세요.` };
+      const must = f.must ? [].concat(f.must) : null;
+      if (must && !must.some((m) => u.includes(m))) return { err: "AI 모델 공유 링크를 붙여넣어 주세요. (다른 주소예요)" };
       data[f.id] = u;
     }
   }
@@ -291,11 +292,31 @@ function form(box, a, ctx) {
 // AI 가르치기: 3주차에 쓴 AI 요소를 보여 주고, 버튼을 누르면 학습 화면이 열려요.
 function aitrain(box, a, ctx) {
   const ref = respRef(ctx.w, ctx.id, ctx.no);
-  const idea = el("div"), mine = el("div"), res = el("div", { class: "others" });
+  const idea = el("div"), mine = el("div"), res = el("div", { class: "others" }), sendF = el("form", { class: "aform ai-send", novalidate: true });
   let first = [];
   const btn = el("button", { class: "btn primary big", type: "button", onclick: () => openTrainer({ key: `${ctx.no}|${ctx.w}`, first, err: errMsg,
-    save: async (d) => { const url = modelUrl(ctx.w, ctx.no); await setDoc(ref, { no: ctx.no, data: { ...d, url }, at: serverTimestamp() }); return url; } }) }, "🤖 AI 가르치기 시작");
-  box.append(closedNote(ctx) || "", idea, el("ol", { class: "steps" }, el("li", {}, "클래스 이름을 써요"), el("li", {}, "출력한 그림을 비추고 버튼을 꾹 눌러 20장 넘게 찍어요"), el("li", {}, "[학습하기]를 누르고 카메라로 시험해요"), el("li", {}, "[저장하고 링크 만들기]를 눌러요")), btn, mine, res);
+    save: async (d) => { const url = modelUrl(ctx.w, ctx.no); await setDoc(ref, { no: ctx.no, data: { ...d, url }, at: serverTimestamp() }, { merge: true }); return url; } }) }, "🤖 AI 가르치기 시작");
+  box.append(closedNote(ctx) || "", idea, el("ol", { class: "steps" }, el("li", {}, "클래스 이름을 써요"), el("li", {}, "출력한 그림을 비추고 버튼을 꾹 눌러 20장 넘게 찍어요"), el("li", {}, "[학습하기]를 누르고 카메라로 시험해요"), el("li", {}, "[저장하고 링크 만들기]를 눌러요"), el("li", {}, "링크를 복사해 아래 칸에 붙여넣고 제출해요")), btn, mine, sendF, res);
+  // 링크 제출 칸: 붙여넣은 주소를 sent에 저장해요 (저장한 모델은 그대로)
+  let myUrl = "", sent = "";
+  const dk = ctx.id + "-send", dr = getDraft(ctx, dk);
+  const inp = el("input", { type: "url", maxlength: "500", autocomplete: "off", placeholder: "여기에 링크를 붙여넣어요", "aria-label": "AI 모델 링크" });
+  if (dr) inp.value = dr.v || "";
+  let touched = !!dr;
+  inp.oninput = () => { touched = true; if (inp.value.trim()) setDraft(ctx, dk, { v: inp.value }); else clearDraft(ctx, dk); };
+  const fill = el("button", { class: "btn small", type: "button", hidden: true, onclick: () => { inp.value = myUrl; inp.oninput(); } }, "내 모델 링크 넣기");
+  const sendB = el("button", { class: "btn primary", type: "submit", disabled: !ctx.open() }, "링크 제출하기"), msg = el("p", { class: "msg" }), state = el("p", { class: "muted" });
+  sendF.append(el("p", { class: "flabel" }, "🔗 내 AI 모델 링크 제출"), inp, el("div", { class: "row" }, sendB, fill), state, msg);
+  sendF.onsubmit = async (e) => {
+    e.preventDefault(); msg.textContent = "";
+    const u = safeUrl(inp.value);
+    if (!inp.value.trim()) { msg.textContent = "링크를 붙여넣어 주세요."; return; }
+    if (!u || !MODEL_LINKS.some((m) => u.includes(m))) { msg.textContent = "AI 모델 링크가 아니에요. [링크 복사]를 누르고 다시 붙여넣어 주세요."; return; }
+    sendB.disabled = true;
+    try { await setDoc(ref, { no: ctx.no, data: { sent: u }, at: serverTimestamp() }, { merge: true }); clearDraft(ctx, dk); touched = false; toast("링크를 제출했어요"); }
+    catch (er) { console.error(er); msg.textContent = errMsg(er); }
+    sendB.disabled = !ctx.open();
+  };
   getDoc(respRef(3, "ai-idea", ctx.no)).then((s) => {
     const d = s.exists() ? s.data().data || {} : {}; if (!d.what) return;
     first = String(d.what).split(/[\/,·]| 와 | 과 /).map((x) => x.trim().slice(0, 20)).filter(Boolean).slice(0, 4);
@@ -304,6 +325,9 @@ function aitrain(box, a, ctx) {
   }).catch(() => {});
   const off1 = onSnapshot(ref, (s) => {
     const d = s.exists() ? s.data().data || {} : {}, u = safeUrl(d.url);
+    myUrl = u || ""; sent = safeUrl(d.sent) || ""; fill.hidden = !myUrl;
+    if (!touched) inp.value = sent;
+    state.textContent = sent ? "✅ 제출했어요. 바꾸려면 새 링크를 붙여넣고 다시 제출해요." : "";
     btn.textContent = u ? "🤖 다시 가르치기" : "🤖 AI 가르치기 시작";
     mine.replaceChildren(u ? el("div", { class: "linkcard" }, el("p", { class: "flabel" }, `✅ 저장한 모델: ${d.what || ""}`), el("code", {}, u),
       el("div", { class: "row" }, el("button", { class: "btn", onclick: () => copyText(u, "모델 링크를 복사했어요") }, "링크 복사"), el("a", { class: "btn ghost", href: u, target: "_blank", rel: "noopener" }, "열어 보기 ↗"))) : "");
@@ -335,7 +359,7 @@ function mylinks(box, a, ctx) {
   } else box.append(el("p", { class: "warn" }, "모둠을 먼저 골라야 발표문 링크가 생겨요."));
   const tm = el("div"); box.append(tm);
   Promise.all([getDoc(respRef(4, "ai-train", ctx.no)), getDoc(respRef(3, "tm-link-3", ctx.no)), getDoc(respRef(1, "tm-share", ctx.no))]).then((ss) => {
-    const urls = ss.map((s) => (s.exists() ? safeUrl((s.data().data || {}).url) : null));
+    const urls = ss.map((s) => (s.exists() ? safeUrl((s.data().data || {}).sent || (s.data().data || {}).url) : null));
     const k = urls.findIndex(Boolean), u = urls[k];
     tm.append(u ? el("div", { class: "linkcard" }, el("p", { class: "flabel" }, ["🤖 내 발명품 AI 모델 링크", "🤖 3주차 AI 모델 링크", "🤖 내 Teachable Machine 모델 링크 (1주차)"][k]), el("code", {}, u),
       el("div", { class: "row" }, el("button", { class: "btn", onclick: () => copyText(u, "모델 링크를 복사했어요") }, "모델 링크 복사"), el("a", { class: "btn ghost", href: u, target: "_blank", rel: "noopener" }, "열어 보기 ↗")))

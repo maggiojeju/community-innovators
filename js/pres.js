@@ -45,7 +45,7 @@ export async function loadPres(t) {
     use: [p.use1, p.use2, p.use3].filter(Boolean), useImg: safeImg(p.useImg),
     worldImg: imgs(R.world)[0] || null,
     slogan: p.slogan || "",
-    tm: R.tm4.concat(R.tm3, R.tm).map((x) => ({ url: safeUrl(x.url), what: x.what, name: nameOf(roster, x.no) })).filter((x) => x.url),
+    tm: R.tm4.concat(R.tm3, R.tm).map((x) => ({ url: safeUrl(x.sent || x.url), what: x.what, name: nameOf(roster, x.no) })).filter((x) => x.url),
     video: R.kz.map((x) => ({ url: safeUrl(x.url), title: x.title })).filter((x) => x.url)
   };
 }
