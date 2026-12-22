@@ -1,7 +1,7 @@
 import { loadMembers } from "./members.js";
 import { db, auth, googleLogin, onAuthStateChanged, signOut, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, onSnapshot, collection, writeBatch, serverTimestamp,
   stateRef, sessRef, rosterRef, teamCol, teamRef, accRef, studentRef, presCol, respCol, respRef } from "./fb.js";
-import { loadDeck, actOf, responds, srcOf, ACTS } from "./deck.js";
+import { loadDeck, actOf, responds, srcOf, ACTS, syncSess } from "./deck.js";
 import { SlideView } from "./slide-view.js";
 import { drawResults, drawParticipation, drawTeams, nameOf } from "./results.js";
 import { el, $, toast, maskName, nameKey, teamColor, copyText } from "./ui.js";
@@ -63,7 +63,12 @@ async function subSess() {
   const ref = sessRef(S.week);
   const s = await getDoc(ref);
   if (!s.exists()) await setDoc(ref, { current: 0, step: 0, closed: {}, reveal: {} });
-  S.unsess = onSnapshot(ref, (x) => { S.sess = x.exists() ? x.data() : { current: 0, step: 0 }; drawAll(); });
+  S.unsess = onSnapshot(ref, (x) => {
+    // 강사 창이 여러 개거나 한쪽이 옛 슬라이드 목록이어도 슬라이드 id(cid)로 맞춰요. 모르는 id면 새로고침해요.
+    const raw = x.exists() ? x.data() : { current: 0, step: 0 };
+    const s = syncSess(raw, slides()); if (!s) return;
+    S.sess = s; drawAll();
+  });
 }
 
 const setSess = (d) => setDoc(sessRef(S.week), d, { merge: true }).catch((e) => toast("저장 실패: " + e.code));
