@@ -123,6 +123,7 @@ export const ACTS = {
       { k: "url", id: "url", label: "키즐링 게시물 링크 (있으면)", ph: "https://..." },
       { k: "text", id: "title", label: "올린 제목", ph: "○모둠 · 발명품 이름", req: true }] },
     "speech": { type: "info", title: "발표 연습", text: "우리 모둠 발표문을 넘기며 한 부분씩 나눠 말해 봐요.", pres: true },
+    "speech-4": { type: "info", title: "발표 차례", text: "① 키즐링 영상 틀기 → ② 발표문 넘기며 설명 → ③ AI 모델로 출력 그림 맞히기 → ④ 한마디·질문·칭찬", pres: true },
     "present": { type: "info", title: "발명 발표회", text: "친구 모둠 발표를 듣고 칭찬 한마디를 준비해요.", pres: true },
     "closing": { type: "form", title: "나의 미래 발명 한 줄 선언", fields: [
       { k: "text", id: "who", label: "나는 (누구) 사람들을 위해", ph: "예: 비 오는 날 걷는", req: true },
