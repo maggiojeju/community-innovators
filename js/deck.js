@@ -114,7 +114,7 @@ export const ACTS = {
     "world-done": { type: "info", title: "월드 완성", text: "월드 지기·마을 건축가는 월드를, 특허 탐정·기록 감독은 웹앱 발표문을 동시에 다듬어요.", pres: true },
     "npc7-steps": { type: "mylinks", title: "NPC에 달 링크" },
     "mc-upload-4": { type: "file", title: "완성한 월드 파일 올리기", from: [4, "mc-file"], help: true },
-    "vertical": { type: "vertical", title: "세로 영상 만들기" },
+    "vertical": { type: "vertical", title: "세로 영상 만들기", from: [4, "video"] },
     "pres-make": { type: "pres", title: "발표문 다듬기" },
     "pres-link": { type: "mylinks", title: "발표문 링크 복사" },
     "link-3": { type: "mylinks", title: "발표문 링크 복사" },

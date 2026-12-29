@@ -39,7 +39,7 @@ function cardFor(a, d, who) {
 export function drawResults(host, w, id, docs, o = {}) {
   host.replaceChildren();
   if (!o.showTest) docs = docs.filter((d) => String(d.no) !== "99"); // 테스트 자리 제출은 강사 화면에서만
-  const a = actOf(w, id) || (id === "mc-file" ? { type: "file" } : null); if (!a) return; // mc-file은 슬라이드가 아닌 고정 칸
+  const a = actOf(w, id) || (id === "mc-file" || id === "video" ? { type: "file" } : null); if (!a) return; // mc-file은 슬라이드가 아닌 고정 칸
   const roster = o.roster || [], nReal = roster.filter((r) => !r.test).length, teamMap = o.teamMap || {}, nTeams = o.nTeams || 0;
   if (a.type === "quiz") return drawQuiz(host, a, docs, o);
   if (a.type === "survey") {
@@ -53,6 +53,7 @@ export function drawResults(host, w, id, docs, o = {}) {
     roster.forEach((r) => { const f = got[r.no]; g.append(el("div", { class: "pcell" + (f ? " ok" : "") }, el("b", {}, r.name), el("span", {}, f ? `${f.name} · ${f.size >= 1048576 ? (f.size / 1048576).toFixed(1) + "MB" : Math.max(1, Math.round(f.size / 1024)) + "KB"}` : "아직"), el("i", {}, f ? "✓" : ""))); });
     host.append(el("p", { class: "muted" }, `${docs.filter((d) => d.no !== "99").length} / ${nReal}명 올림`), g);
     if (o.onDownload) host.append(el("p", { class: "flabel" }, "내려받기"), el("div", { class: "row wrap" }, docs.map((d) => el("button", { class: "btn small", onclick: () => o.onDownload(d) }, `⬇ ${nameOf(roster, d.no)}`))));
+    if (o.onPlay && id === "video") host.append(el("p", { class: "flabel" }, "영상 틀기"), el("div", { class: "row wrap" }, docs.map((d) => el("button", { class: "btn small", onclick: () => o.onPlay(d) }, `▶ ${nameOf(roster, d.no)}`))));
     return;
   }
   if (a.type !== "form" && a.type !== "aitrain") return;

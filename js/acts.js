@@ -4,7 +4,7 @@ import { actOf, SURVEY_URL, MODEL_LINKS } from "./deck.js";
 import { drawResults } from "./results.js";
 import { watchMembers, saveMembers } from "./members.js";
 import { hintBox } from "./hints.js";
-import { fileBox } from "./files.js";
+import { fileBox, uploadFile } from "./files.js";
 import { openTrainer } from "./ai-train.js";
 import { openVertical } from "./vertical.js";
 import { el, toast, safeUrl, safeImg, resizeImage, copyText, lightbox } from "./ui.js";
@@ -316,10 +316,11 @@ function vertical(box, a, ctx) {
     title = P.title || D.name || "";
     lines = [P.intro, P.s1 || D.s1, P.s2 || D.s2, P.s3 || D.s3, P.use1, P.slogan].filter(Boolean);
   });
-  const nm = `${ctx.no}번`;
-  box.append(el("ol", { class: "steps" }, el("li", {}, "태블릿 화면 녹화로 가로 영상을 찍어요"), el("li", {}, "아래 버튼을 눌러 그 영상을 골라요"), el("li", {}, "제목과 자막을 고치고 [세로 영상 만들기]"), el("li", {}, "다 되면 내려받아 키즐링에 올려요")),
-    el("button", { class: "btn primary big", onclick: async () => { await load; openVertical({ title, lines, name: t ? `${t}모둠` : nm }); } }, "📱 세로 영상 만들기 열기"),
-    el("p", { class: "muted" }, "영상 길이만큼 기다려요. 기다리는 동안 이 화면을 켜 두세요. 영상은 서버에 올라가지 않아요."));
+  const nm = `${ctx.no}번`, st = el("div", { class: "codebox" });
+  box.append(el("ol", { class: "steps" }, el("li", {}, "태블릿 화면 녹화로 가로 영상을 찍어요"), el("li", {}, "아래 버튼을 눌러 그 영상을 골라요"), el("li", {}, "제목과 자막을 고치고 [세로 영상 만들기]"), el("li", {}, "다 되면 [웹앱에 제출하기], 내려받아 키즐링에도 올려요")),
+    el("button", { class: "btn primary big", onclick: async () => { await load; openVertical({ title, lines, name: t ? `${t}모둠` : nm, upload: (f, cb) => uploadFile(4, "video", ctx.no, f, cb, 40) }); } }, "📱 세로 영상 만들기 열기"),
+    el("p", { class: "muted" }, "영상 길이만큼 기다려요. 기다리는 동안 이 화면을 켜 두세요. 다 만들면 [웹앱에 제출하기]로 선생님께 내요."), st);
+  return onSnapshot(respRef(4, "video", ctx.no), (s) => { const d = s.exists() ? s.data().data : null; st.replaceChildren(d ? el("span", {}, "✅ 제출한 영상: ", el("b", {}, d.name), ` (${(d.size / 1048576).toFixed(1)}MB)`) : el("span", { class: "muted" }, "아직 웹앱에 낸 영상이 없어요")); }, () => {});
 }
 
 function aitrain(box, a, ctx) {

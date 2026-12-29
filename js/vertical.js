@@ -44,11 +44,20 @@ function drawFrame(ctx, video, title, cap) {
 }
 
 // 자막 줄을 영상 길이에 고르게 나눠요
-const capAt = (lines, t, dur) => (lines.length ? lines[Math.min(lines.length - 1, Math.floor((t / Math.max(dur, 0.1)) * lines.length))] : "");
+// marks: [다음 자막]을 누른 시각들. 누른 만큼은 그 시각에 바꾸고, 남은 줄은 남은 시간에 고르게 나눠요.
+function capAt(lines, t, dur, marks = []) {
+  if (!lines.length) return "";
+  const k = marks.filter((m) => m <= t).length;
+  if (k < marks.length || marks.length >= lines.length - 1) return lines[Math.min(lines.length - 1, k)];
+  const start = marks.length ? marks[marks.length - 1] : 0, rest = lines.length - marks.length;
+  const j = Math.floor(((t - start) / Math.max(dur - start, 0.1)) * rest);
+  return lines[Math.min(lines.length - 1, marks.length + Math.max(0, j))];
+}
 
 // o: { title, lines(초기 자막), name(파일 이름 앞부분) }
 export function openVertical(o = {}) {
   const type = pickType();
+  let url = "", busy = false, raf = 0, timer = 0, src = "", ac = null, srcNode = null, previewing = false, marks = [], marking = false;
   const page = el("div", { class: "vt-page" });
   const close = () => { stopPreview(); stop(); if (url) URL.revokeObjectURL(url); if (src) URL.revokeObjectURL(src); if (ac) ac.close().catch(() => {}); page.remove(); document.body.classList.remove("ai-open"); };
   const titleIn = el("input", { type: "text", maxlength: 40, value: KEEP.title ?? (o.title || ""), placeholder: "예: 반짝 바닥 신호등" });
@@ -62,10 +71,19 @@ export function openVertical(o = {}) {
   const pick = el("button", { class: "btn primary big", onclick: () => inp.click() }, "🎬 가로 영상 고르기");
   const make = el("button", { class: "btn primary big", disabled: true, onclick: run }, "📱 세로 영상 만들기");
   const pv = el("button", { class: "btn big", disabled: true, onclick: () => (previewing ? stopPreview() : startPreview()) }, "▶ 미리 재생 (소리·자막 확인)");
+  const nextB = el("button", { class: "btn primary big", hidden: true, onclick: () => {
+    if (!previewing) return;
+    if (!marking) { marking = true; marks = []; }
+    if (marks.length < lines().length - 1) marks.push(video.currentTime);
+    nextB.textContent = `⏭ 다음 자막 (${Math.min(marks.length + 1, lines().length)}/${lines().length})`;
+    markMsg();
+  } }, "⏭ 다음 자막");
+  const markInfo = el("p", { class: "muted" });
+  const markMsg = () => { markInfo.replaceChildren(marks.length ? el("span", {}, `자막 바뀌는 때 ${marks.length}곳을 정했어요 (${marks.map((m) => m.toFixed(1) + "초").join(", ")}) `, el("button", { class: "btn small", onclick: () => { marks = []; markMsg(); } }, "지우고 고르게 나누기")) : "미리 재생하면서 장면이 바뀔 때 [⏭ 다음 자막]을 누르면 그때 자막이 바뀌어요. 안 누르면 영상 길이를 줄 수로 똑같이 나눠요."); };
+  markMsg();
   const bar = el("div", { class: "bt", hidden: true }, el("i", { style: "width:0%" }));
   const msg = el("p", { class: "muted" }, type ? "" : "이 기기 브라우저에서는 영상 만들기가 안 돼요. 크롬에서 열어 주세요.");
   const result = el("div");
-  let url = "", busy = false, raf = 0, timer = 0, src = "", ac = null, srcNode = null, previewing = false;
   const lines = () => linesIn.value.split("\n").map((s) => s.trim()).filter(Boolean);
   const preview = () => { if (!busy && !previewing) drawFrame(ctx, video, titleIn.value.trim(), lines()[0] || ""); };
   titleIn.addEventListener("input", preview); linesIn.addEventListener("input", preview);
@@ -74,7 +92,7 @@ export function openVertical(o = {}) {
   inp.onchange = () => {
     const f = inp.files[0]; inp.value = ""; if (!f) return;
     if (src) URL.revokeObjectURL(src);
-    src = URL.createObjectURL(f); video.src = src; video.muted = true;
+    src = URL.createObjectURL(f); video.src = src; video.muted = true; marks = []; markMsg();
     msg.textContent = "영상을 여는 중…";
     video.onloadeddata = () => { video.currentTime = Math.min(1, (video.duration || 2) / 3); };
     video.onseeked = () => { if (!busy) { preview(); msg.textContent = `영상 길이 ${Math.round(video.duration)}초 · 만들 때도 이만큼 걸려요`; make.disabled = !type; pv.disabled = false; } };
@@ -89,11 +107,11 @@ export function openVertical(o = {}) {
   }
   async function startPreview() {
     if (busy || !video.duration) return;
-    previewing = true; pv.textContent = "■ 미리 재생 멈추기"; make.disabled = true;
+    previewing = true; marking = false; pv.textContent = "■ 미리 재생 멈추기"; make.disabled = true; nextB.hidden = lines().length < 2; nextB.textContent = "⏭ 다음 자막";
     try { await audio(); srcNode.connect(ac.destination); video.muted = false; } catch (e) { console.warn("audio", e); video.muted = true; }
     const ls = lines(), title = titleIn.value.trim(), dur = video.duration;
     video.currentTime = 0; await new Promise((r) => { video.onseeked = r; setTimeout(r, 1500); }); video.onseeked = null;
-    const tick = () => { if (!previewing) return; drawFrame(ctx, video, titleIn.value.trim() || title, capAt(lines(), video.currentTime, dur)); raf = requestAnimationFrame(tick); };
+    const tick = () => { if (!previewing) return; drawFrame(ctx, video, titleIn.value.trim() || title, capAt(lines(), video.currentTime, dur, marks)); raf = requestAnimationFrame(tick); };
     video.onended = stopPreview;
     try { await video.play(); } catch { video.muted = true; await video.play().catch(() => {}); }
     tick();
@@ -102,7 +120,7 @@ export function openVertical(o = {}) {
     if (!previewing) return;
     previewing = false; cancelAnimationFrame(raf); try { video.pause(); } catch {}
     try { srcNode && srcNode.disconnect(ac.destination); } catch {}
-    video.onended = null; pv.textContent = "▶ 미리 재생 (소리·자막 확인)"; make.disabled = !type; preview();
+    video.onended = null; nextB.hidden = true; pv.textContent = "▶ 미리 재생 (소리·자막 확인)"; make.disabled = !type; preview();
   }
 
   function stop() { cancelAnimationFrame(raf); clearInterval(timer); try { video.pause(); } catch {} }
@@ -121,12 +139,12 @@ export function openVertical(o = {}) {
       dest.stream.getAudioTracks().forEach((t) => stream.addTrack(t));
       video.muted = false;
     } catch (e) { console.warn("audio", e); video.muted = true; }
-    const rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 3_000_000 });
+    const rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 1_200_000, audioBitsPerSecond: 96_000 });
     const chunks = []; rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
     const done = new Promise((r) => (rec.onstop = r));
     video.currentTime = 0; await new Promise((r) => { video.onseeked = r; setTimeout(r, 1500); });
     video.onseeked = null;
-    const tick = () => { drawFrame(ctx, video, title, capAt(ls, video.currentTime, dur)); bar.firstChild.style.width = `${Math.round((video.currentTime / dur) * 100)}%`; raf = requestAnimationFrame(tick); };
+    const tick = () => { drawFrame(ctx, video, title, capAt(ls, video.currentTime, dur, marks)); bar.firstChild.style.width = `${Math.round((video.currentTime / dur) * 100)}%`; raf = requestAnimationFrame(tick); };
     tick();
     rec.start(1000);
     try { await video.play(); } catch (e) { video.muted = true; await video.play().catch(() => {}); }
@@ -139,23 +157,30 @@ export function openVertical(o = {}) {
     if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(blob);
     const fname = `${o.name || "우리모둠"}_세로영상.${ext}`;
     const out = el("video", { src: url, controls: true, playsinline: true, class: "vt-out" });
+    const upBar = el("div", { class: "bt", hidden: true }, el("i", { style: "width:0%" })), upMsg = el("p", { class: "muted" });
+    const upB = el("button", { class: "btn primary big", onclick: async () => {
+      upB.disabled = true; upBar.hidden = false; upMsg.textContent = "웹앱에 올리는 중…";
+      try { await o.upload(new File([blob], fname, { type: blob.type }), (p) => (upBar.firstChild.style.width = `${Math.round(p * 100)}%`)); upMsg.textContent = "✅ 웹앱에 제출했어요. 선생님 화면에서 볼 수 있어요."; toast("영상을 제출했어요"); }
+      catch (e) { console.error(e); upMsg.textContent = e.code === "too-big" ? "영상이 너무 커서 웹앱에는 못 올려요. 키즐링에만 올려요." : "올리지 못했어요: " + (e.code || e.message); upB.disabled = false; }
+      upBar.hidden = true;
+    } }, "📤 웹앱에 제출하기");
     result.replaceChildren(el("p", { class: "flabel" }, `✅ 다 만들었어요 (${(blob.size / 1048576).toFixed(1)}MB)`), out,
-      el("div", { class: "row wrap" }, el("a", { class: "btn primary big", href: url, download: fname }, "⬇ 세로 영상 내려받기"), el("button", { class: "btn", onclick: run }, "다시 만들기")),
+      el("div", { class: "row wrap" }, el("a", { class: "btn primary big", href: url, download: fname }, "⬇ 세로 영상 내려받기"), o.upload ? upB : null, el("button", { class: "btn", onclick: run }, "다시 만들기")), upBar, upMsg,
       el("p", { class: "muted" }, ext === "mp4" ? "내려받은 영상은 갤러리(사진첩)나 내 파일 → 다운로드에 있어요. 키즐링에서 그 영상을 골라 올려요." : "이 기기는 .webm으로 만들어요. 키즐링이 안 받으면 선생님께 알려 주세요."));
     msg.textContent = ""; bar.hidden = true; busy = false; make.disabled = pick.disabled = pv.disabled = false;
     toast("세로 영상을 만들었어요");
   }
 
   page.append(
-    el("header", { class: "ai-top" }, el("b", {}, "📱 세로 영상 만들기"), el("span", { class: "muted small" }, "영상은 이 기기 안에서만 바꾸고 어디에도 올리지 않아요."), el("button", { class: "btn small", onclick: () => { if (!busy || confirm("만드는 중이에요. 닫을까요?")) close(); } }, "✕ 닫기")),
+    el("header", { class: "ai-top" }, el("b", {}, "📱 세로 영상 만들기"), el("span", { class: "muted small" }, "영상은 이 기기에서 바꾸고, [웹앱에 제출하기]를 눌렀을 때만 선생님께 올라가요."), el("button", { class: "btn small", onclick: () => { if (!busy || confirm("만드는 중이에요. 닫을까요?")) close(); } }, "✕ 닫기")),
     el("div", { class: "vt-main" },
       el("div", { class: "vt-left" }, canvas),
       el("div", { class: "vt-right" },
-        el("ol", { class: "steps" }, el("li", {}, "화면 녹화로 찍은 가로 영상을 골라요"), el("li", {}, "제목과 자막을 쓰고 [▶ 미리 재생]으로 자막이 바뀌는 때를 확인해요"), el("li", {}, "[세로 영상 만들기]를 누르고 영상 길이만큼 기다려요"), el("li", {}, "내려받아 키즐링에 올려요")),
+        el("ol", { class: "steps" }, el("li", {}, "화면 녹화로 찍은 가로 영상을 골라요"), el("li", {}, "제목과 자막을 쓰고 [▶ 미리 재생]으로 자막이 바뀌는 때를 확인해요"), el("li", {}, "[세로 영상 만들기]를 누르고 영상 길이만큼 기다려요"), el("li", {}, "[웹앱에 제출하기]를 누르고, 내려받아 키즐링에도 올려요")),
         pick, inp,
         el("p", { class: "flabel" }, "제목 (위쪽 검은 칸)"), titleIn,
         el("p", { class: "flabel" }, "자막 (아래쪽 검은 칸 · 한 줄에 하나)"), linesIn,
-        pv, make, bar, msg, result)),
+        pv, nextB, markInfo, make, bar, msg, result)),
     video);
   document.body.append(page); document.body.classList.add("ai-open");
 }

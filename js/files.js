@@ -16,8 +16,8 @@ function toB64(buf) {
   return btoa(s);
 }
 
-export async function uploadFile(w, act, no, file, onProgress) {
-  if (file.size > MAX_MB * 1048576) throw Object.assign(new Error("big"), { code: "too-big" });
+export async function uploadFile(w, act, no, file, onProgress, maxMb = MAX_MB) {
+  if (file.size > maxMb * 1048576) throw Object.assign(new Error("big"), { code: "too-big" });
   const b64 = toB64(await file.arrayBuffer());
   const n = Math.ceil(b64.length / CH) || 1;
   for (let i = 0; i < n; i++) {
@@ -27,11 +27,25 @@ export async function uploadFile(w, act, no, file, onProgress) {
   await setDoc(respRef(w, act, no), { no: String(no), data: { name: file.name.slice(0, 120), size: file.size, chunks: n }, at: serverTimestamp() });
 }
 
-export async function downloadFile(w, act, no, meta) {
+async function loadBytes(w, act, no, meta) {
   const parts = [];
   for (let i = 0; i < meta.chunks; i++) { const s = await getDoc(chunkRef(w, act, no, i)); parts.push(s.exists() ? s.data().d : ""); }
   const bin = atob(parts.join("")); const u8 = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  return u8;
+}
+// 올린 영상을 화면에서 바로 틀어요(강사 화면)
+export async function playFile(w, act, no, meta) {
+  const u8 = await loadBytes(w, act, no, meta);
+  const url = URL.createObjectURL(new Blob([u8], { type: /\.webm$/i.test(meta.name || "") ? "video/webm" : "video/mp4" }));
+  const ov = el("div", { class: "vt-play", onclick: (e) => { if (e.target === ov) { ov.remove(); URL.revokeObjectURL(url); } } },
+    el("video", { src: url, controls: true, autoplay: true, playsinline: true }),
+    el("button", { class: "btn", onclick: () => { ov.remove(); URL.revokeObjectURL(url); } }, "닫기"));
+  document.body.append(ov);
+}
+
+export async function downloadFile(w, act, no, meta) {
+  const u8 = await loadBytes(w, act, no, meta);
   const a = el("a", { href: URL.createObjectURL(new Blob([u8], { type: "application/octet-stream" })), download: `${String(no).padStart(2, "0")}번_${meta.name || "world.mcworld"}` });
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   document.body.append(a); a.click(); a.remove();

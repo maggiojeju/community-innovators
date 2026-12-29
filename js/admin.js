@@ -5,7 +5,7 @@ import { loadDeck, actOf, responds, srcOf, ACTS, syncSess } from "./deck.js";
 import { SlideView } from "./slide-view.js";
 import { drawResults, drawParticipation, drawTeams, nameOf } from "./results.js";
 import { el, $, toast, maskName, nameKey, teamColor, copyText } from "./ui.js";
-import { downloadFile, uploadFile, GIFT, fmtSize } from "./files.js";
+import { downloadFile, uploadFile, playFile, GIFT, fmtSize } from "./files.js";
 
 const S = { week: 1, nTeams: 0, sess: { current: 0, step: 0 }, roster: [], teamMap: {}, pres: {}, docs: [], tab: "resp", key: null, unsub: () => {}, unsess: () => {} };
 const slides = () => S.deck.weeks[S.week] || [];
@@ -146,7 +146,7 @@ function drawRight() {
   const o = { roster: S.roster, teamMap: S.teamMap, nTeams: S.nTeams, revealed: true, compact: true, showTest: true };
   if (S.tab === "resp") {
     if (!S.src) { R.append(el("p", { class: "muted" }, "이 슬라이드에는 제출 칸이 없어요.")); return; }
-    const h = el("div"); R.append(h); drawResults(h, S.src[0], S.src[1], S.docs, { ...o, onSetTeam: (no, t) => (t ? setDoc(teamRef(no), { t, at: serverTimestamp() }) : deleteDoc(teamRef(no))).then(() => toast(t ? `${nameOf(S.roster, no)} → ${t}모둠` : "모둠 미정으로 바꿨어요")).catch((e) => toast("바꾸지 못했어요: " + e.code)), onDownload: (d) => downloadFile(S.src[0], S.src[1], d.no, d.data).catch((e) => toast("내려받지 못했어요: " + e.code)) });
+    const h = el("div"); R.append(h); drawResults(h, S.src[0], S.src[1], S.docs, { ...o, onSetTeam: (no, t) => (t ? setDoc(teamRef(no), { t, at: serverTimestamp() }) : deleteDoc(teamRef(no))).then(() => toast(t ? `${nameOf(S.roster, no)} → ${t}모둠` : "모둠 미정으로 바꿨어요")).catch((e) => toast("바꾸지 못했어요: " + e.code)), onDownload: (d) => downloadFile(S.src[0], S.src[1], d.no, d.data).catch((e) => toast("내려받지 못했어요: " + e.code)), onPlay: (d) => playFile(S.src[0], S.src[1], d.no, d.data).catch((e) => toast("틀지 못했어요: " + e.code)) });
     if (actOf(S.week, slides()[cur()]?.id)?.help) { // 월드 파일과 함께 낸 "도움이 필요한 부분"
       const hb = el("div"); R.append(el("p", { class: "flabel" }, "🙋 도움이 필요한 부분"), hb);
       getDocs(respCol(S.src[0], "mc-help")).then((qs) => hb.replaceChildren(...(qs.empty ? [el("p", { class: "muted" }, "아직 적은 학생이 없어요")] :
@@ -330,6 +330,9 @@ function toolsTab(R) {
   R.append(el("p", { class: "flabel" }, "📥 학생에게 파일 보내기 (그 학생 🧱 월드 파일 창에 내려받기 버튼이 생겨요 · 다시 보내면 바뀌어요)"),
     el("div", { class: "row wrap" }, gsel, gbtn, ginp), glist);
   drawGifts();
+  { const vf = el("div"); R.append(el("p", { class: "flabel" }, "🎬 4주차 학생 세로 영상"), vf);
+    getDocs(respCol(4, "video")).then((qs) => drawResults(vf, 4, "video", qs.docs.map((d) => ({ no: d.id, ...d.data() })), { roster: S.roster, showTest: true,
+      onDownload: (d) => downloadFile(4, "video", d.no, d.data).catch((e) => toast("내려받지 못했어요: " + e.code)), onPlay: (d) => playFile(4, "video", d.no, d.data).catch((e) => toast("틀지 못했어요: " + e.code)) })).catch(() => vf.append(el("p", { class: "muted" }, "불러오지 못했어요"))); }
   for (const w of [4, 3, 2, 1]) {
     const wf = el("div"); R.append(el("p", { class: "flabel" }, `🧱 ${w}주차 학생 월드 파일` + (w === 1 ? " (연습 월드)" : "")), wf);
     getDocs(respCol(w, "mc-file")).then((qs) => {

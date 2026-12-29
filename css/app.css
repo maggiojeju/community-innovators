@@ -232,3 +232,4 @@ body.ai-open{overflow:hidden}
 .vt-hidden{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 @media (max-width:760px){.vt-main{flex-direction:column}.vt-canvas{height:52vh}}
 .vt-right>*{flex:none}.vt-right textarea{min-height:150px}
+.vt-play{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}.vt-play video{max-height:85vh;max-width:95vw;background:#000;border-radius:12px}
