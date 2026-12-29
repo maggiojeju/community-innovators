@@ -369,6 +369,7 @@ async function exportCsv(w) {
 }
 
 // 4주차 발표 차례: 모둠마다 ① 세로 영상 ② 발표문 ③ AI 모델 링크를 한곳에 모아요
+function showcaseRedraw(R) { R.replaceChildren(); showcase(R); }
 async function showcase(R) {
   const box = el("div"); R.append(el("p", { class: "flabel" }, "🎤 모둠별 발표 자료 (① 영상 → ② 발표문 → ③ AI 모델)"), box);
   box.append(el("p", { class: "muted" }, "불러오는 중…"));
@@ -380,13 +381,20 @@ async function showcase(R) {
     aq.forEach(addAi); tq.forEach(addAi);
     const nos = (S.roster || []).map((r) => String(r.no));
     const teamOf = (no) => Number(S.teamMap[no]) || 0;
-    const teams = [...Array(S.nTeams || 0).keys()].map((i) => i + 1).concat([0]);
-    box.replaceChildren(...teams.map((t) => {
+    const all = [...Array(S.nTeams || 0).keys()].map((i) => i + 1).filter((t) => nos.some((no) => teamOf(no) === t));
+    let saved = []; try { saved = JSON.parse(localStorage.getItem("ci-pres-order") || "[]"); } catch {}
+    const order = saved.filter((t) => all.includes(t)).concat(all.filter((t) => !saved.includes(t)));
+    const move = (t, d) => { const i = order.indexOf(t), j = i + d; if (j < 0 || j >= order.length) return; [order[i], order[j]] = [order[j], order[i]]; localStorage.setItem("ci-pres-order", JSON.stringify(order)); showcaseRedraw(R); };
+    const teams = order.concat(nos.some((no) => !teamOf(no)) ? [0] : []);
+    box.replaceChildren(el("p", { class: "muted" }, "▲▼로 발표 순서를 바꿔요 (이 기기에 저장돼요)"), ...teams.map((t) => {
       const mem = nos.filter((no) => teamOf(no) === t);
       if (!mem.length) return null;
       const vids = mem.filter((no) => vid[no]), ais = mem.filter((no) => ai[no]);
       return el("div", { class: "card", style: `border-left:8px solid ${t ? teamColor(t) : "#ccc"};margin:8px 0;padding:10px 14px` },
-        el("p", { class: "flabel" }, t ? `${t}모둠` : "모둠 미정", el("span", { class: "muted" }, ` · ${mem.map((no) => nameOf(S.roster, no)).join(", ")}`)),
+        el("div", { class: "row wrap" }, t ? el("b", { style: "font-size:1.4em" }, `${order.indexOf(t) + 1}번째`) : null,
+          el("p", { class: "flabel" }, t ? `${t}모둠` : "모둠 미정", el("span", { class: "muted" }, ` · ${mem.map((no) => nameOf(S.roster, no)).join(", ")}`)),
+          t ? el("button", { class: "btn small", disabled: order.indexOf(t) === 0, onclick: () => move(t, -1) }, "▲") : null,
+          t ? el("button", { class: "btn small", disabled: order.indexOf(t) === order.length - 1, onclick: () => move(t, 1) }, "▼") : null),
         el("div", { class: "row wrap" }, el("b", {}, "① 영상 "), vids.length ? vids.map((no) => el("button", { class: "btn small", onclick: () => playFile(4, "video", no, vid[no]).catch((e) => toast("틀지 못했어요: " + e.code)) }, `▶ ${nameOf(S.roster, no)}`)) : el("span", { class: "muted" }, "아직 낸 영상 없음")),
         t ? el("div", { class: "row wrap" }, el("b", {}, "② 발표문 "), el("a", { class: "btn small", href: `p.html?t=${t}`, target: "_blank" }, `📑 ${t}모둠 발표문 열기`)) : null,
         el("div", { class: "row wrap" }, el("b", {}, "③ AI 모델 "), ais.length ? ais.map((no) => el("a", { class: "btn small ghost", href: ai[no].u, target: "_blank", rel: "noopener" }, `🤖 ${nameOf(S.roster, no)}${ai[no].what ? " · " + ai[no].what : ""}`)) : el("span", { class: "muted" }, "링크 없음")),
