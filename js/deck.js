@@ -113,7 +113,7 @@ export const ACTS = {
       { k: "url", id: "sent", label: "제출한 링크", btn: "🔗 제출한 링크 열기 ↗" }] },
     "world-done": { type: "info", title: "월드 완성", text: "월드 지기·마을 건축가는 월드를, 특허 탐정·기록 감독은 웹앱 발표문을 동시에 다듬어요.", pres: true },
     "npc7-steps": { type: "mylinks", title: "NPC에 달 링크" },
-    "scene-cap": { type: "form", title: "주요 장면 캡처", pres: "사용 장면", fields: [
+    "scene-cap": { type: "form", world: true, title: "주요 장면 캡처", pres: "사용 장면", fields: [
       { k: "imgs", id: "img", label: "장면 캡처 5장까지 (1장만 올려도 돼요)", n: 5, px: 800, q: 0.6, labels: ["발명품 전체", "작동 모습", "NPC 대사", "장면 4", "장면 5"], req: true },
       { k: "text", id: "say", label: "어떤 장면인가요? (한 줄, 비워도 돼요)", ph: "예: NPC가 분리수거 방법을 알려 줘요" }] },
     "mc-upload-4": { type: "file", title: "완성한 월드 파일 올리기", from: [4, "mc-file"], help: true },

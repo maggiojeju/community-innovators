@@ -68,10 +68,11 @@ export function fileBox(box, ctx, { w = WORLD.w, act = WORLD.act } = {}) {
   };
   box.append(
     el("ol", { class: "steps" }, el("li", {}, "마인크래프트에서 내 세계 → 관리 → 내보내기로 .mcworld 파일을 저장해요"), el("li", {}, "[월드 파일 고르기]를 눌러 그 파일을 골라요"), el("li", {}, "집에서 더 만든 다음 다시 올려도 돼요. 마지막에 올린 파일이 남아요")),
-    status, btn, bar, inp, el("p", { class: "muted" }, `파일 하나 ${MAX_MB}MB까지 · 선생님만 내려받을 수 있어요`));
+    status, btn, bar, inp, el("p", { class: "muted" }, `파일 하나 ${MAX_MB}MB까지 · 나와 선생님만 내려받을 수 있어요`));
   return onSnapshot(respRef(w, act, ctx.no), (s) => {
     const d = s.exists() ? s.data() : null;
-    status.replaceChildren(d ? el("span", {}, "✅ 올린 파일: ", el("b", {}, d.data.name), ` (${fmtSize(d.data.size)}) · ${fmtTime(d.at)}`) : el("span", { class: "muted" }, "아직 올린 파일이 없어요"));
+    status.replaceChildren(...(d ? [el("span", {}, "✅ 올린 파일: ", el("b", {}, d.data.name), ` (${fmtSize(d.data.size)}) · ${fmtTime(d.at)}`),
+      el("button", { class: "btn small", onclick: (e) => { const b = e.currentTarget; b.disabled = true; b.textContent = "내려받는 중…"; downloadFile(w, act, ctx.no, d.data).catch((er) => toast("내려받지 못했어요: " + (er.code || er.message))).finally(() => { b.disabled = false; b.textContent = "⬇ 내 파일 내려받기"; }); } }, "⬇ 내 파일 내려받기")] : [el("span", { class: "muted" }, "아직 올린 파일이 없어요")]));
   }, () => {});
 }
 export { fmtTime };

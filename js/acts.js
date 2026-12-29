@@ -55,6 +55,7 @@ export function renderActivity(host, ctx) {
   const box = el("div", { class: "act-body" }); host.appendChild(box);
   const R = { survey, info, team, quiz, form, account, mylinks, pres, review, aitrain, vertical, file: (b, a2, c) => { const off = fileBox(b, c, a2.from ? { w: a2.from[0], act: a2.from[1] } : {}); if (a2.help && c.no) helpBox(b, a2.from ? a2.from[0] : 1, c); return off; } }[a.type];
   if (R) { const off = R(box, a, ctx); if (off) subs.push(off); }
+  if (a.world && ctx.no) { box.append(el("hr"), el("h3", {}, "🧱 중간 저장: 월드 파일 올리기·내려받기"), el("p", { class: "muted" }, "계정 로그인 횟수가 끝나 가면 지금 월드를 올려 두고, 다른 계정이나 기기에서 [내 파일 내려받기]로 받아 이어서 만들어요. 나중에 올린 파일이 덮어써요.")); subs.push(fileBox(box, ctx, { w: 4, act: "mc-file" })); }
   if (a.account && a.type !== "account") account(box, { which: a.account }, ctx);
   if (a.hints && ctx.no) hintBox(box, ctx); // 발문 질문 카드
   return done;
