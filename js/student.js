@@ -66,6 +66,7 @@ function start(no, name) {
     if (g.exists() && !S.giftTold) { S.giftTold = true; toast("선생님이 보낸 파일이 있어요. 🧱 월드 파일을 눌러 보세요"); }
   }, () => {});
   $("#seebtn").onclick = openSee;
+  $("#aibtn").onclick = openModel;
   $("#out").onclick = () => { if (confirm("나갈까요? 다음 친구가 자기 이름으로 들어올 수 있어요.")) leave(); };
   $("#myteam").onchange = async (e) => {
     const t = Number(e.target.value); if (!t) return;
@@ -203,6 +204,18 @@ function openWorld() {
   card.append(el("button", { class: "btn", onclick: () => { off(); d.hidden = true; } }, "닫기"));
   d.replaceChildren(card); d.hidden = false;
   d.onclick = (e) => { if (e.target === d) { off(); d.hidden = true; } };
+}
+
+// 🤖 AI 모델: 슬라이드와 상관없이 4주차 AI 가르치기 화면(학습 시작, 내 모델 링크 열기·복사, 링크 제출)을 열어요.
+// 저장·제출은 규칙상 4주차 학생 화면이 열려 있고 그 활동이 닫히지 않았을 때만 돼요.
+function openModel() {
+  const d = $("#drawer"); const card = el("div", { class: "drawer-card wide" }, el("h2", {}, "🤖 내 발명품 AI 모델"));
+  const host = el("div"); card.append(host);
+  const off = renderActivity(host, { w: 4, id: "ai-train", no: S.no, name: S.name, open: () => true, revealed: () => true, team: myTeam, nTeams: () => S.nTeams, roster: () => S.roster, teamMap: () => S.teamMap, acc: () => S.acc }) || (() => {});
+  const close = () => { off(); d.hidden = true; };
+  card.append(el("button", { class: "btn", onclick: close }, "닫기"));
+  d.replaceChildren(card); d.hidden = false;
+  d.onclick = (e) => { if (e.target === d) close(); };
 }
 
 // 모둠을 고르면 바로 모둠원 이름을 쓸 수 있게
