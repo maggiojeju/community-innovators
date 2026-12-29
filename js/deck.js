@@ -126,6 +126,9 @@ export const ACTS = {
     "speech": { type: "info", title: "발표 연습", text: "우리 모둠 발표문을 넘기며 한 부분씩 나눠 말해 봐요.", pres: true },
     "speech-4": { type: "info", myVideo: true, title: "발표 차례", text: "① 웹앱에 낸 세로 영상 틀기 → ② 발표문 넘기며 설명 → ③ AI 모델로 출력 그림 맞히기 → ④ 한마디·질문·칭찬", pres: true },
     "present": { type: "info", title: "발명 발표회", text: "친구 모둠 발표를 듣고 칭찬 한마디를 준비해요.", pres: true },
+    "host-code": { type: "form", title: "친구 월드 참가 코드", fields: [
+      { k: "text", id: "name", label: "월드 이름 (모둠·발명품)", ph: "예: 2모둠 분리수거 쓰레기통 월드", req: true },
+      { k: "imgs", id: "img", label: "참가 코드 화면 캡처", n: 1, px: 1600, q: 0.85, labels: ["참가 코드"], req: true }] },
     "closing": { type: "form", title: "나의 미래 발명 한 줄 선언", fields: [
       { k: "text", id: "who", label: "나는 (누구) 사람들을 위해", ph: "예: 비 오는 날 걷는", req: true },
       { k: "text", id: "what", label: "(무엇)을 발명할 거예요!", ph: "예: 미끄럼 알림 신발", req: true }] }
