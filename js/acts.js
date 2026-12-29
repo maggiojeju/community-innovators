@@ -439,7 +439,7 @@ function pres(box, a, ctx) {
       inp.value = src[p.id] || ""; inp.oninput = keep;
       f.append(el("div", { class: "field" }, el("label", { class: "flabel" }, p.label), inp));
     }
-    const imgF = fieldInput({ k: "imgs", id: "useImg", label: "사용 장면 사진 (NPC 장면 캡처)", n: 1 }, src.useImg ? [src.useImg] : [], keep);
+    const imgF = fieldInput({ k: "imgs", id: "useImg", label: "사용 장면 사진 (비우면 앞에서 올린 장면 캡처가 들어가요)", n: 1 }, src.useImg ? [src.useImg] : [], keep);
     f.append(imgF);
     const msg = el("p", { class: "msg" });
     f.append(el("button", { class: "btn primary big", type: "submit", disabled: !ctx.open() }, "발표문 저장"), msg);
