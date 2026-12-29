@@ -6,6 +6,7 @@ import { watchMembers, saveMembers } from "./members.js";
 import { hintBox } from "./hints.js";
 import { fileBox } from "./files.js";
 import { openTrainer } from "./ai-train.js";
+import { openVertical } from "./vertical.js";
 import { el, toast, safeUrl, safeImg, resizeImage, copyText, lightbox } from "./ui.js";
 
 // 작성 중인 내용(아직 제출 전) 보관: 선생님이 슬라이드를 넘겨도 사라지지 않게.
@@ -52,7 +53,7 @@ export function renderActivity(host, ctx) {
   const links = [...(a.links || []), ...(a.revealLinks && ctx.revealed && ctx.revealed() ? a.revealLinks : [])];
   if (links.length) host.appendChild(el("div", { class: "links" }, links.map(([t, u]) => el("a", { class: "btn link", href: u, target: "_blank", rel: "noopener" }, t + " ↗"))));
   const box = el("div", { class: "act-body" }); host.appendChild(box);
-  const R = { survey, info, team, quiz, form, account, mylinks, pres, review, aitrain, file: (b, a2, c) => { const off = fileBox(b, c, a2.from ? { w: a2.from[0], act: a2.from[1] } : {}); if (a2.help && c.no) helpBox(b, a2.from ? a2.from[0] : 1, c); return off; } }[a.type];
+  const R = { survey, info, team, quiz, form, account, mylinks, pres, review, aitrain, vertical, file: (b, a2, c) => { const off = fileBox(b, c, a2.from ? { w: a2.from[0], act: a2.from[1] } : {}); if (a2.help && c.no) helpBox(b, a2.from ? a2.from[0] : 1, c); return off; } }[a.type];
   if (R) { const off = R(box, a, ctx); if (off) subs.push(off); }
   if (a.account && a.type !== "account") account(box, { which: a.account }, ctx);
   if (a.hints && ctx.no) hintBox(box, ctx); // 발문 질문 카드
@@ -306,6 +307,21 @@ function form(box, a, ctx) {
 }
 
 // AI 가르치기: 3주차에 쓴 AI 요소를 보여 주고, 버튼을 누르면 학습 화면이 열려요.
+// 가로 영상 → 세로 영상(키즐링용). 제목·자막은 모둠 발표문과 2주차 도안에서 먼저 채워요.
+function vertical(box, a, ctx) {
+  let title = "", lines = [];
+  const t = ctx.team();
+  const load = Promise.all([t ? getDoc(presRef(t)).catch(() => null) : null, getDoc(respRef(2, "design-sheet", ctx.no)).catch(() => null)]).then(([p, d]) => {
+    const P = p && p.exists() ? p.data() : {}, D = d && d.exists() ? d.data().data || {} : {};
+    title = P.title || D.name || "";
+    lines = [P.intro, P.s1 || D.s1, P.s2 || D.s2, P.s3 || D.s3, P.use1, P.slogan].filter(Boolean);
+  });
+  const nm = `${ctx.no}번`;
+  box.append(el("ol", { class: "steps" }, el("li", {}, "태블릿 화면 녹화로 가로 영상을 찍어요"), el("li", {}, "아래 버튼을 눌러 그 영상을 골라요"), el("li", {}, "제목과 자막을 고치고 [세로 영상 만들기]"), el("li", {}, "다 되면 내려받아 키즐링에 올려요")),
+    el("button", { class: "btn primary big", onclick: async () => { await load; openVertical({ title, lines, name: t ? `${t}모둠` : nm }); } }, "📱 세로 영상 만들기 열기"),
+    el("p", { class: "muted" }, "영상 길이만큼 기다려요. 기다리는 동안 이 화면을 켜 두세요. 영상은 서버에 올라가지 않아요."));
+}
+
 function aitrain(box, a, ctx) {
   const ref = respRef(ctx.w, ctx.id, ctx.no);
   const idea = el("div"), mine = el("div"), res = el("div", { class: "others" }), sendF = el("form", { class: "aform ai-send", novalidate: true });
