@@ -42,7 +42,7 @@ export async function loadPres(t) {
     steps, designImgs: imgs(design),
     improves: R.tech,
     models,
-    use: [p.use1, p.use2, p.use3].filter(Boolean), useImg: safeImg(p.useImg), sceneImgs: imgs(R.scene).filter((x) => x !== safeImg(p.useImg)).slice(0, 4),
+    use: [p.use1, p.use2, p.use3].filter(Boolean), useImg: safeImg(p.useImg), sceneImgs: imgs(R.scene).filter((x) => x !== safeImg(p.useImg)).slice(0, 5),
     worldImg: imgs(R.world)[0] || null,
     slogan: p.slogan || "",
     tm: R.tm4.concat(R.tm3, R.tm).map((x) => ({ url: safeUrl(x.sent || x.url), what: x.what, name: nameOf(roster, x.no) })).filter((x) => x.url),
@@ -78,11 +78,11 @@ export function buildPages(m, { showEmpty = false } = {}) {
     m.improves.length ? el("div", { class: "pp-cards" }, m.improves.slice(0, 3).map((x) => el("div", { class: "pp-card" }, el("p", { class: "pp-kw" }, TECHS[x.tech] || ""), el("p", { class: "pp-weak" }, `아쉬운 점: ${x.weak || ""}`), el("h3", {}, x.idea || "")))) : empty("3주차 '발명 기법' 아이디어가 여기에 들어와요")));
   if (m.models.length || showEmpty) P.push(page("model", head("5", "마인크래프트 모형"),
     m.models.length ? el("div", { class: "pp-gallery" }, m.models.slice(0, 3).map((x) => el("figure", {}, el("img", { src: x.src, alt: x.label }), el("figcaption", {}, x.label)))) : empty("3주차 '3D 모형 3장면' 캡처가 여기에 들어와요")));
-  const useImgs = [m.useImg, ...(m.sceneImgs || [])].filter(Boolean).slice(0, 3);
+  const useImgs = [m.useImg, ...(m.sceneImgs || [])].filter(Boolean).slice(0, 6);
   if (m.use.length || useImgs.length || showEmpty) P.push(page("use", head("6", "이렇게 사용해요"),
     el("div", { class: "pp-split" },
       m.use.length ? el("ol", { class: "pp-steps" }, m.use.map((s) => el("li", {}, s))) : empty("4주차 '발표문 다듬기'에서 사용법 1-2-3을 써요"),
-      useImgs.length ? el("div", { class: "pp-imgs" }, useImgs.map((src) => el("img", { src, alt: "사용 장면" }))) : null)));
+      useImgs.length ? el("div", { class: "pp-imgs", style: useImgs.length > 2 ? "display:grid;grid-template-columns:repeat(2,1fr);grid-auto-rows:minmax(0,1fr)" : "" }, useImgs.map((src) => el("img", { src, alt: "사용 장면" }))) : null)));
   P.push(page("world", head("7", "우리 월드와 한마디"),
     el("div", { class: "pp-split" },
       el("div", { class: "pp-col" },

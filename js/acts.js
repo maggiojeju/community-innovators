@@ -182,7 +182,7 @@ function fieldInput(f, val, onImgs) {
         const inp = el("input", { type: "file", accept: "image/*", hidden: true });
         inp.onchange = async () => {
           const file = inp.files[0]; if (!file) return;
-          try { imgs[i] = await resizeImage(file, 1000); draw(); onImgs && onImgs(); } catch { toast("사진을 읽지 못했어요"); }
+          try { imgs[i] = await resizeImage(file, f.px || 1000, f.q || 0.7); draw(); onImgs && onImgs(); } catch { toast("사진을 읽지 못했어요"); }
         };
         const slot = el("div", { class: "slot" + (src ? " has" : "") },
           src ? el("img", { src, alt: cap, onclick: () => lightbox(src) }) : el("span", { class: "muted" }, cap),
