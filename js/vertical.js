@@ -50,7 +50,7 @@ const capAt = (lines, t, dur) => (lines.length ? lines[Math.min(lines.length - 1
 export function openVertical(o = {}) {
   const type = pickType();
   const page = el("div", { class: "vt-page" });
-  const close = () => { stop(); if (url) URL.revokeObjectURL(url); if (src) URL.revokeObjectURL(src); if (ac) ac.close().catch(() => {}); page.remove(); document.body.classList.remove("ai-open"); };
+  const close = () => { stopPreview(); stop(); if (url) URL.revokeObjectURL(url); if (src) URL.revokeObjectURL(src); if (ac) ac.close().catch(() => {}); page.remove(); document.body.classList.remove("ai-open"); };
   const titleIn = el("input", { type: "text", maxlength: 40, value: KEEP.title ?? (o.title || ""), placeholder: "예: 반짝 바닥 신호등" });
   const linesIn = el("textarea", { rows: 6, placeholder: "한 줄에 자막 하나씩 써요. 영상 길이에 맞춰 차례로 나와요.\n예: 여기는 비 오는 날 미끄러운 횡단보도예요" });
   linesIn.value = KEEP.lines ?? (o.lines || []).filter(Boolean).join("\n");
@@ -61,12 +61,13 @@ export function openVertical(o = {}) {
   const inp = el("input", { type: "file", accept: "video/*", hidden: true });
   const pick = el("button", { class: "btn primary big", onclick: () => inp.click() }, "🎬 가로 영상 고르기");
   const make = el("button", { class: "btn primary big", disabled: true, onclick: run }, "📱 세로 영상 만들기");
+  const pv = el("button", { class: "btn big", disabled: true, onclick: () => (previewing ? stopPreview() : startPreview()) }, "▶ 미리 재생 (소리·자막 확인)");
   const bar = el("div", { class: "bt", hidden: true }, el("i", { style: "width:0%" }));
   const msg = el("p", { class: "muted" }, type ? "" : "이 기기 브라우저에서는 영상 만들기가 안 돼요. 크롬에서 열어 주세요.");
   const result = el("div");
-  let url = "", busy = false, raf = 0, timer = 0, src = "", ac = null, srcNode = null;
+  let url = "", busy = false, raf = 0, timer = 0, src = "", ac = null, srcNode = null, previewing = false;
   const lines = () => linesIn.value.split("\n").map((s) => s.trim()).filter(Boolean);
-  const preview = () => { if (!busy) drawFrame(ctx, video, titleIn.value.trim(), lines()[0] || ""); };
+  const preview = () => { if (!busy && !previewing) drawFrame(ctx, video, titleIn.value.trim(), lines()[0] || ""); };
   titleIn.addEventListener("input", preview); linesIn.addEventListener("input", preview);
   drawFrame(ctx, video, titleIn.value.trim(), lines()[0] || "");
 
@@ -76,23 +77,46 @@ export function openVertical(o = {}) {
     src = URL.createObjectURL(f); video.src = src; video.muted = true;
     msg.textContent = "영상을 여는 중…";
     video.onloadeddata = () => { video.currentTime = Math.min(1, (video.duration || 2) / 3); };
-    video.onseeked = () => { if (!busy) { preview(); msg.textContent = `영상 길이 ${Math.round(video.duration)}초 · 만들 때도 이만큼 걸려요`; make.disabled = !type; } };
+    video.onseeked = () => { if (!busy) { preview(); msg.textContent = `영상 길이 ${Math.round(video.duration)}초 · 만들 때도 이만큼 걸려요`; make.disabled = !type; pv.disabled = false; } };
     video.onerror = () => { msg.textContent = "이 영상은 열 수 없어요. 다른 영상을 골라 주세요."; make.disabled = true; };
   };
+
+  // 오디오 연결은 한 번만 만들 수 있어서, 미리 재생과 만들기가 같은 연결을 같이 써요.
+  async function audio() {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === "suspended") await ac.resume();
+    srcNode = srcNode || ac.createMediaElementSource(video);
+  }
+  async function startPreview() {
+    if (busy || !video.duration) return;
+    previewing = true; pv.textContent = "■ 미리 재생 멈추기"; make.disabled = true;
+    try { await audio(); srcNode.connect(ac.destination); video.muted = false; } catch (e) { console.warn("audio", e); video.muted = true; }
+    const ls = lines(), title = titleIn.value.trim(), dur = video.duration;
+    video.currentTime = 0; await new Promise((r) => { video.onseeked = r; setTimeout(r, 1500); }); video.onseeked = null;
+    const tick = () => { if (!previewing) return; drawFrame(ctx, video, titleIn.value.trim() || title, capAt(lines(), video.currentTime, dur)); raf = requestAnimationFrame(tick); };
+    video.onended = stopPreview;
+    try { await video.play(); } catch { video.muted = true; await video.play().catch(() => {}); }
+    tick();
+  }
+  function stopPreview() {
+    if (!previewing) return;
+    previewing = false; cancelAnimationFrame(raf); try { video.pause(); } catch {}
+    try { srcNode && srcNode.disconnect(ac.destination); } catch {}
+    video.onended = null; pv.textContent = "▶ 미리 재생 (소리·자막 확인)"; make.disabled = !type; preview();
+  }
 
   function stop() { cancelAnimationFrame(raf); clearInterval(timer); try { video.pause(); } catch {} }
 
   async function run() {
     if (busy || !video.duration) return;
-    busy = true; make.disabled = pick.disabled = true; bar.hidden = false; result.replaceChildren();
+    stopPreview();
+    busy = true; make.disabled = pick.disabled = pv.disabled = true; bar.hidden = false; result.replaceChildren();
     msg.textContent = "만드는 중이에요. 이 화면을 켜 둔 채로 기다려요(다른 앱이나 탭으로 가면 멈춰요).";
     const title = titleIn.value.trim(), ls = lines(), dur = video.duration;
     const stream = canvas.captureStream(30);
     let dest = null;
     try { // 소리도 함께 담아요(스피커로는 안 나와요). 오디오 연결은 한 번만 만들 수 있어 다시 써요.
-      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-      if (ac.state === "suspended") await ac.resume();
-      srcNode = srcNode || ac.createMediaElementSource(video);
+      await audio();
       dest = ac.createMediaStreamDestination(); srcNode.connect(dest);
       dest.stream.getAudioTracks().forEach((t) => stream.addTrack(t));
       video.muted = false;
@@ -118,7 +142,7 @@ export function openVertical(o = {}) {
     result.replaceChildren(el("p", { class: "flabel" }, `✅ 다 만들었어요 (${(blob.size / 1048576).toFixed(1)}MB)`), out,
       el("div", { class: "row wrap" }, el("a", { class: "btn primary big", href: url, download: fname }, "⬇ 세로 영상 내려받기"), el("button", { class: "btn", onclick: run }, "다시 만들기")),
       el("p", { class: "muted" }, ext === "mp4" ? "내려받은 영상은 갤러리(사진첩)나 내 파일 → 다운로드에 있어요. 키즐링에서 그 영상을 골라 올려요." : "이 기기는 .webm으로 만들어요. 키즐링이 안 받으면 선생님께 알려 주세요."));
-    msg.textContent = ""; bar.hidden = true; busy = false; make.disabled = pick.disabled = false;
+    msg.textContent = ""; bar.hidden = true; busy = false; make.disabled = pick.disabled = pv.disabled = false;
     toast("세로 영상을 만들었어요");
   }
 
@@ -127,11 +151,11 @@ export function openVertical(o = {}) {
     el("div", { class: "vt-main" },
       el("div", { class: "vt-left" }, canvas),
       el("div", { class: "vt-right" },
-        el("ol", { class: "steps" }, el("li", {}, "화면 녹화로 찍은 가로 영상을 골라요"), el("li", {}, "위쪽 제목과 아래쪽 자막을 확인해요"), el("li", {}, "[세로 영상 만들기]를 누르고 영상 길이만큼 기다려요"), el("li", {}, "내려받아 키즐링에 올려요")),
+        el("ol", { class: "steps" }, el("li", {}, "화면 녹화로 찍은 가로 영상을 골라요"), el("li", {}, "제목과 자막을 쓰고 [▶ 미리 재생]으로 자막이 바뀌는 때를 확인해요"), el("li", {}, "[세로 영상 만들기]를 누르고 영상 길이만큼 기다려요"), el("li", {}, "내려받아 키즐링에 올려요")),
         pick, inp,
         el("p", { class: "flabel" }, "제목 (위쪽 검은 칸)"), titleIn,
         el("p", { class: "flabel" }, "자막 (아래쪽 검은 칸 · 한 줄에 하나)"), linesIn,
-        make, bar, msg, result)),
+        pv, make, bar, msg, result)),
     video);
   document.body.append(page); document.body.classList.add("ai-open");
 }
