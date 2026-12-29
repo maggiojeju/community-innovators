@@ -264,7 +264,7 @@ async function clearTestData() {
   const no = String(TEST.no); let n = 0;
   try {
     for (const w of [1, 2, 3, 4]) {
-      for (const id of [...Object.keys(ACTS[w] || {}), "members", "mc-file"]) {
+      for (const id of [...new Set([...Object.keys(ACTS[w] || {}), "members", "mc-file", "mc-help", "video", "gift"])]) {
         const ref = respRef(w, id, no), s = await getDoc(ref);
         if (!s.exists()) continue;
         const chunks = (s.data().data || {}).chunks || 0;
