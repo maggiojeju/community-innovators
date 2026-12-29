@@ -4,7 +4,7 @@ import { db, auth, googleLogin, onAuthStateChanged, signOut, doc, getDoc, getDoc
 import { loadDeck, actOf, responds, srcOf, ACTS, syncSess } from "./deck.js";
 import { SlideView } from "./slide-view.js";
 import { drawResults, drawParticipation, drawTeams, nameOf } from "./results.js";
-import { el, $, toast, maskName, nameKey, teamColor, copyText } from "./ui.js";
+import { el, $, toast, maskName, nameKey, teamColor, copyText, safeUrl } from "./ui.js";
 import { downloadFile, uploadFile, playFile, GIFT, fmtSize } from "./files.js";
 
 const S = { week: 1, nTeams: 0, sess: { current: 0, step: 0 }, roster: [], teamMap: {}, pres: {}, docs: [], tab: "resp", key: null, unsub: () => {}, unsess: () => {} };
@@ -145,6 +145,7 @@ function drawRight() {
   const R = $("#right"); R.replaceChildren();
   const o = { roster: S.roster, teamMap: S.teamMap, nTeams: S.nTeams, revealed: true, compact: true, showTest: true };
   if (S.tab === "resp") {
+    if (!S.src && ["speech-4", "present"].includes(curSlide()?.id) && S.week === 4) { showcase(R); return; }
     if (!S.src) { R.append(el("p", { class: "muted" }, "이 슬라이드에는 제출 칸이 없어요.")); return; }
     const h = el("div"); R.append(h); drawResults(h, S.src[0], S.src[1], S.docs, { ...o, onSetTeam: (no, t) => (t ? setDoc(teamRef(no), { t, at: serverTimestamp() }) : deleteDoc(teamRef(no))).then(() => toast(t ? `${nameOf(S.roster, no)} → ${t}모둠` : "모둠 미정으로 바꿨어요")).catch((e) => toast("바꾸지 못했어요: " + e.code)), onDownload: (d) => downloadFile(S.src[0], S.src[1], d.no, d.data).catch((e) => toast("내려받지 못했어요: " + e.code)), onPlay: (d) => playFile(S.src[0], S.src[1], d.no, d.data).catch((e) => toast("틀지 못했어요: " + e.code)) });
     if (actOf(S.week, slides()[cur()]?.id)?.help) { // 월드 파일과 함께 낸 "도움이 필요한 부분"
@@ -158,6 +159,7 @@ function drawRight() {
       } }, `✕ ${nameOf(S.roster, d.no)}`))));
     }
   } else if (S.tab === "part") {
+    if (!S.src && ["speech-4", "present"].includes(curSlide()?.id) && S.week === 4) { showcase(R); return; }
     if (!S.src) { R.append(el("p", { class: "muted" }, "이 슬라이드에는 제출 칸이 없어요.")); return; }
     drawParticipation(R, S.src[0], S.src[1], S.docs, S.roster, S.teamMap);
   } else if (S.tab === "teams") teamsTab(R);
@@ -364,4 +366,31 @@ async function exportCsv(w) {
   const csv = "﻿" + rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
   const a = el("a", { href: URL.createObjectURL(new Blob([csv], { type: "text/csv" })), download: `발명탐정단_${w}주차.csv` });
   document.body.append(a); a.click(); a.remove();
+}
+
+// 4주차 발표 차례: 모둠마다 ① 세로 영상 ② 발표문 ③ AI 모델 링크를 한곳에 모아요
+async function showcase(R) {
+  const box = el("div"); R.append(el("p", { class: "flabel" }, "🎤 모둠별 발표 자료 (① 영상 → ② 발표문 → ③ AI 모델)"), box);
+  box.append(el("p", { class: "muted" }, "불러오는 중…"));
+  try {
+    const [vq, aq, tq] = await Promise.all([getDocs(respCol(4, "video")), getDocs(respCol(4, "ai-train")), getDocs(respCol(3, "tm-link-3"))]);
+    const vid = {}, ai = {};
+    vq.forEach((d) => { const x = d.data().data; if (x && x.chunks) vid[d.id] = x; });
+    const addAi = (d) => { const x = d.data().data || {}; const u = safeUrl(x.sent || x.url); if (u && !ai[d.id]) ai[d.id] = { u, what: x.what || "" }; };
+    aq.forEach(addAi); tq.forEach(addAi);
+    const nos = (S.roster || []).map((r) => String(r.no));
+    const teamOf = (no) => Number(S.teamMap[no]) || 0;
+    const teams = [...Array(S.nTeams || 0).keys()].map((i) => i + 1).concat([0]);
+    box.replaceChildren(...teams.map((t) => {
+      const mem = nos.filter((no) => teamOf(no) === t);
+      if (!mem.length) return null;
+      const vids = mem.filter((no) => vid[no]), ais = mem.filter((no) => ai[no]);
+      return el("div", { class: "card", style: `border-left:8px solid ${t ? teamColor(t) : "#ccc"};margin:8px 0;padding:10px 14px` },
+        el("p", { class: "flabel" }, t ? `${t}모둠` : "모둠 미정", el("span", { class: "muted" }, ` · ${mem.map((no) => nameOf(S.roster, no)).join(", ")}`)),
+        el("div", { class: "row wrap" }, el("b", {}, "① 영상 "), vids.length ? vids.map((no) => el("button", { class: "btn small", onclick: () => playFile(4, "video", no, vid[no]).catch((e) => toast("틀지 못했어요: " + e.code)) }, `▶ ${nameOf(S.roster, no)}`)) : el("span", { class: "muted" }, "아직 낸 영상 없음")),
+        t ? el("div", { class: "row wrap" }, el("b", {}, "② 발표문 "), el("a", { class: "btn small", href: `p.html?t=${t}`, target: "_blank" }, `📑 ${t}모둠 발표문 열기`)) : null,
+        el("div", { class: "row wrap" }, el("b", {}, "③ AI 모델 "), ais.length ? ais.map((no) => el("a", { class: "btn small ghost", href: ai[no].u, target: "_blank", rel: "noopener" }, `🤖 ${nameOf(S.roster, no)}${ai[no].what ? " · " + ai[no].what : ""}`)) : el("span", { class: "muted" }, "링크 없음")),
+        el("p", { class: "muted" }, "④ 한마디 · 질문 1개 · 칭찬 1개"));
+    }).filter(Boolean));
+  } catch (e) { console.error(e); box.replaceChildren(el("p", { class: "muted" }, "불러오지 못했어요: " + (e.code || e.message))); }
 }

@@ -4,7 +4,7 @@ import { actOf, SURVEY_URL, MODEL_LINKS } from "./deck.js";
 import { drawResults } from "./results.js";
 import { watchMembers, saveMembers } from "./members.js";
 import { hintBox } from "./hints.js";
-import { fileBox, uploadFile } from "./files.js";
+import { fileBox, uploadFile, playFile } from "./files.js";
 import { openTrainer } from "./ai-train.js";
 import { openVertical } from "./vertical.js";
 import { el, toast, safeUrl, safeImg, resizeImage, copyText, lightbox } from "./ui.js";
@@ -69,6 +69,8 @@ const closedNote = (ctx) => (ctx.open() ? null : el("p", { class: "closed" }, "�
 function info(box, a, ctx) {
   box.append(el("p", { class: "lead" }, a.text || ""));
   if (a.pres) box.append(presButton(ctx) || el("p", { class: "muted" }, "모둠을 고르면 발표문을 볼 수 있어요."));
+  if (a.myVideo && ctx.no) getDoc(respRef(4, "video", ctx.no)).then((s) => { const d = s.exists() ? s.data().data : null;
+    if (d && d.chunks) box.append(el("button", { class: "btn big", onclick: () => playFile(4, "video", ctx.no, d).catch((e) => toast("틀지 못했어요: " + e.code)) }, "▶ 내가 낸 세로 영상 틀기")); }).catch(() => {});
 }
 
 function survey(box, a, ctx) {
