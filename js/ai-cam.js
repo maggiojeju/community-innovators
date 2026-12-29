@@ -17,7 +17,7 @@ export function camera() {
       const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: facing, width: { ideal: 640 }, height: { ideal: 480 } } });
       if (mine !== turn) { s.getTracks().forEach((t) => t.stop()); return; } // 켜지는 사이에 닫았어요
       stream = s; video.srcObject = s; await video.play().catch(() => {});
-      video.classList.toggle("mirror", facing === "user");
+      video.classList.remove("mirror"); // 앞면 카메라도 거울처럼 뒤집지 않고 실제 방향 그대로 보여요(찍는 사진·모델과 같은 방향)
       msg.hidden = true;
     } catch (e) {
       if (mine !== turn) return;
